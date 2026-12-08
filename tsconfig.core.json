@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["mneme-source", "browser"],
+    "lib": ["ES2023", "DOM"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": [],
+  "files": ["src/core.ts"]
+}

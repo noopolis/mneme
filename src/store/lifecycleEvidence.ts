@@ -1,11 +1,10 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "#hash";
 
-import { canonicalJsonBytes, memoryStreamId } from "../contract/causal.js";
-import type { CausalEvent } from "../contract/causal.js";
+import { canonicalJsonBytes, memoryStreamId, type CausalEvent } from "../contract/index.js";
 import type { CausalEventStore } from "./causalStore.js";
 
 const digest = (value: unknown): string =>
-  createHash("sha256").update(canonicalJsonBytes(value)).digest("hex");
+  sha256Hex(canonicalJsonBytes(value));
 
 interface LifecycleEvidenceBase {
   runId: string;

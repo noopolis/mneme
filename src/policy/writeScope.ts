@@ -1,6 +1,5 @@
-import type { MemoryCapability } from "../contract/lifecycleTypes.js";
-import type { MemoryPrincipalRef, MemoryToolCallEnvelope } from "../contract/types.js";
-import { memoryScopeId } from "../identity/ids.js";
+import type { MemoryCapability, MemoryPrincipalRef, MemoryToolCallEnvelope } from "../contract/index.js";
+import { memoryScopeId } from "../identity/index.js";
 import { SYSTEM_CAPABILITY } from "./capability.js";
 
 /**

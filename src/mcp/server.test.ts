@@ -49,7 +49,7 @@ test("stdio CLI clock flags reach stored events and authority checks", { timeout
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: ["--import", "tsx", fileURLToPath(new URL("../cli/index.ts", import.meta.url)),
+    args: ["--conditions=mneme-source", "--import", "tsx", fileURLToPath(new URL("../cli/index.ts", import.meta.url)),
       "mcp", "--runtime-home", root, "--agent-id", "clock-agent",
       "--clock-origin", "2000-01-01T00:00:00Z", "--clock-anchor-ms", String(anchor)],
     env, stderr: "pipe"

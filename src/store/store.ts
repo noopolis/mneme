@@ -1,16 +1,13 @@
 import { mkdir, open, readFile } from "node:fs/promises";
 import path from "node:path";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
-
 import {
-  canonicalScopeKey,
-  makeChecksum,
-  makeEventId
-} from "../identity/ids.js";
-import type {
-  MemoryEvent,
-  MemoryEventInput
-} from "../contract/types.js";
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions,
+  type MemoryEvent,
+  type MemoryEventInput
+} from "../contract/index.js";
+import { canonicalScopeKey, makeChecksum, makeEventId } from "../identity/index.js";
 
 export interface MemoryStoreQuery {
   scope?: string;

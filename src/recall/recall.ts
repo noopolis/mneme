@@ -1,5 +1,5 @@
-import { canonicalPrincipalKey } from "../identity/ids.js";
-import { memoryPriority, memoryPolicy } from "../policy/policy.js";
+import { canonicalPrincipalKey } from "../identity/index.js";
+import { memoryPriority, memoryPolicy } from "../policy/core.js";
 import type {
   MemoryEvent,
   MemoryPrincipalRef,
@@ -7,7 +7,7 @@ import type {
   MemoryDecision,
   WakeMemoryContext,
   MemoryPacket
-} from "../contract/types.js";
+} from "../contract/index.js";
 
 export interface RecallInput {
   actor: MemoryPrincipalRef;

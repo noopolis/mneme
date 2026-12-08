@@ -1,31 +1,31 @@
-import { randomUUID } from "node:crypto";
+import { randomUuid } from "../platform/index.js";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
-
 import {
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions,
   CAUSAL_EVENT_VERSION,
   MEMORY_RECALLED_EVENT_TYPE,
   MEMORY_WRITTEN_EVENT_TYPE,
   MNEME_CAUSAL_SYSTEM,
   memoryStreamId,
-  mnemeCausalEventId
-} from "../contract/causal.js";
-import { canonicalJsonStringify, parseCanonicalJson, parseCausalStreamFinal } from "../contract/causal.js";
-import {
+  mnemeCausalEventId,
+  canonicalJsonStringify,
+  parseCanonicalJson,
+  parseCausalStreamFinal,
   assertMnemeParentReferences,
   assertResolvedMnemeParents,
   assertSecretFreeMnemeEvidence,
   parseCompleteMnemeCausalStream,
-  parseMnemeCausalEvent
-} from "../contract/mnemeEvidence.js";
-import type {
-  CausalEvent,
-  MemoryRecalledCausalEvent,
-  MemoryRecalledPayload,
-  MemoryWrittenCausalEvent,
-  MemoryWrittenPayload
-} from "../contract/causal.js";
+  parseMnemeCausalEvent,
+  type CausalEvent,
+  type MemoryRecalledCausalEvent,
+  type MemoryRecalledPayload,
+  type MemoryWrittenCausalEvent,
+  type MemoryWrittenPayload
+} from "../contract/index.js";
+
 
 interface CausalStoreState {
   initialized: boolean;
@@ -256,7 +256,7 @@ export class CausalEventStore {
       await mkdir(this.dirPath, { recursive: true });
       assertSecretFreeMnemeEvidence(durableInput.payload);
       const seq = await this.nextSeq(durableInput.runId, durableInput.streamId);
-      const eventId = durableInput.eventId ?? mnemeCausalEventId(randomUUID());
+      const eventId = durableInput.eventId ?? mnemeCausalEventId(randomUuid());
       const state = this.state();
       if (state.eventsById.has(eventId)) throw new Error("duplicate causal event id");
       const event: CausalEvent<TPayload> = {

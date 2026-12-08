@@ -1,22 +1,22 @@
-import { memoryScopeId } from "../identity/ids.js";
-import { wallClock, type MemoryClock } from "../contract/clock.js";
-import { memoryPolicy } from "../policy/policy.js";
-import { runRecall } from "../recall/recall.js";
-import { JsonlMemoryStore } from "../store/store.js";
-import { projectLifecycle } from "../store/lifecycle.js";
+import { memoryScopeId } from "../identity/index.js";
+import {
+  wallClock,
+  type MemoryClock,
+  type MemoryDecision,
+  type MemoryEvent,
+  type MemoryEventInput,
+  type MemoryPacket,
+  type MemoryPrepareTurnResult,
+  type MemoryPrincipalRef,
+  type MemoryRecallAudit,
+  type MemoryRecallRequest,
+  type MemoryTurnRecord,
+  type MemoryVisibility
+} from "../contract/index.js";
+import { memoryPolicy } from "../policy/core.js";
+import { runRecall } from "../recall/index.js";
+import { JsonlMemoryStore, projectLifecycle } from "../store/index.js";
 import { isTurnAuditEvent, TURN_AUDIT_TAG } from "./turnAudit.js";
-import type {
-  MemoryDecision,
-  MemoryEvent,
-  MemoryEventInput,
-  MemoryPacket,
-  MemoryPrepareTurnResult,
-  MemoryPrincipalRef,
-  MemoryRecallAudit,
-  MemoryRecallRequest,
-  MemoryTurnRecord,
-  MemoryVisibility
-} from "../contract/types.js";
 
 export interface MemoryRecallEntry {
   event: MemoryEvent;

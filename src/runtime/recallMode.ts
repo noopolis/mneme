@@ -1,27 +1,28 @@
-import { rankCandidates, runRecall } from "../recall/recall.js";
-import { resolveClock, type MemoryClockOptions } from "../contract/clock.js";
+import { sha256Hex } from "#hash";
+import { rankCandidates, runRecall } from "../recall/index.js";
+import {
+  resolveClock,
+  type MemoryClockOptions,
+  resolveCausalRunId,
+  type MemoryEvent,
+  type MemoryKernel,
+  type MemoryPacket,
+  type MemoryPrincipalRef,
+  type MemoryRecallAudit,
+  type MemoryToolCall,
+  type MemoryToolResult
+} from "../contract/index.js";
 import { clampTokenBudget } from "./support.js";
-import { createHash } from "node:crypto";
-import { resolveCausalRunId } from "../contract/causal.js";
-import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/authority.js";
-import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/causalStore.js";
-import { hashArgumentsForEvidence } from "../kernel/support.js";
+import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/index.js";
+import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/index.js";
+import { hashArgumentsForEvidence } from "../kernel/index.js";
 import {
   malformedUntrustedToolCall,
   unavailableUntrustedToolCall,
   UNTRUSTED_ARGUMENT_SHA256,
   UNTRUSTED_REQUEST_SHA256
-} from "../kernel/untrusted.js";
+} from "../kernel/internal.js";
 import type { MemoryRecallEntry } from "./support.js";
-import type {
-  MemoryEvent,
-  MemoryKernel,
-  MemoryPacket,
-  MemoryPrincipalRef,
-  MemoryRecallAudit,
-  MemoryToolCall,
-  MemoryToolResult
-} from "../contract/types.js";
 
 /**
  * B70 ablation knob: trusted runtime control for the B0 memory-influence
@@ -227,7 +228,7 @@ export const guardKernelForRecallMode = (kernel: MemoryKernel, mode: MemoryRecal
     try {
       await appendToolOutcomeEvent(evidence.causalStore, {
         runId: resolveCausalRunId(), agentId: "mneme-system", principalId: "system:mneme", causeEventIds: [], tool,
-        decision: "malformed_request", argumentHash: hashArgumentsForEvidence(call.arguments), requestHash: createHash("sha256").update(call.request_id).digest("hex")
+        decision: "malformed_request", argumentHash: hashArgumentsForEvidence(call.arguments), requestHash: sha256Hex(call.request_id)
       });
     } catch { return unavailableRead(call, tool, startAt); }
     return {
@@ -266,14 +267,14 @@ export const guardKernelForRecallMode = (kernel: MemoryKernel, mode: MemoryRecal
           eventId: verifiedCall.envelope.wake_id,
           tool,
           argumentHash: hashArgumentsForEvidence(verifiedCall.arguments),
-          requestHash: createHash("sha256").update(verifiedCall.request_id).digest("hex"),
-          authorityHash: createHash("sha256").update(verifiedCall.envelope.authority ?? "").digest("hex")
+          requestHash: sha256Hex(verifiedCall.request_id),
+          authorityHash: sha256Hex(verifiedCall.envelope.authority ?? "")
         });
       }
       await appendToolOutcomeEvent(evidence.causalStore, {
         runId: resolveCausalRunId(), agentId: verifiedCall.envelope.principal.agentId, principalId: `agent:${verifiedCall.envelope.principal.agentId}`,
-        causeEventIds: [verifiedCall.envelope.wake_id], tool, decision: "deny", argumentHash: hashArgumentsForEvidence(verifiedCall.arguments), requestHash: createHash("sha256").update(verifiedCall.request_id).digest("hex"),
-        authorityHash: createHash("sha256").update(verifiedCall.envelope.authority ?? "").digest("hex")
+        causeEventIds: [verifiedCall.envelope.wake_id], tool, decision: "deny", argumentHash: hashArgumentsForEvidence(verifiedCall.arguments), requestHash: sha256Hex(verifiedCall.request_id),
+        authorityHash: sha256Hex(verifiedCall.envelope.authority ?? "")
       });
       return emptyResult(verifiedCall, tool);
     } catch {

@@ -1,15 +1,31 @@
-import { buildWakePacketText } from "../recall/recall.js";
-import { JsonlMemoryStore } from "../store/store.js";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
-import { createMemoryIndex } from "../store/sqliteIndex.js";
-import { appendMemoryRecalledEvent, appendMemoryWrittenEvent, CausalEventStore } from "../store/causalStore.js";
-import { memoryScopeId } from "../identity/ids.js";
-import { readMemoryContext, resolveScopePlan } from "../identity/scope.js";
-import { createMemoryKernel } from "../kernel/kernel.js";
-import { createHash } from "node:crypto";
+import { buildWakePacketText } from "../recall/index.js";
+import {
+  JsonlMemoryStore,
+  createMemoryIndex,
+  appendMemoryRecalledEvent,
+  appendMemoryWrittenEvent,
+  CausalEventStore,
+  type MemoryEmbeddingProvider
+} from "../store/index.js";
+import {
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions,
+  memoryStreamId,
+  resolveCausalRunId,
+  type MemoryEvent,
+  type MemoryEventInput,
+  type MemoryKernel,
+  type MemoryPrepareTurnResult,
+  type MemoryRecallRequest,
+  type MemoryRuntime,
+  type MemoryTurnRecord,
+  type WakeMemoryContext
+} from "../contract/index.js";
+import { memoryScopeId, readMemoryContext, resolveScopePlan, memoryRuntimeId } from "../identity/index.js";
+import { createMemoryKernel } from "../kernel/index.js";
 import path from "node:path";
-import { createEphemeralMemoryAuthority, createMemoryAuthorityHandoff, type MemoryAuthorityConfig } from "../policy/authority.js";
-import { memoryStreamId, resolveCausalRunId } from "../contract/causal.js";
+import { createEphemeralMemoryAuthority, createMemoryAuthorityHandoff, type MemoryAuthorityConfig } from "../policy/index.js";
 import {
   buildDecisionEvents,
   buildRecallInput,
@@ -23,17 +39,6 @@ import {
 } from "./support.js";
 import { buildShuffledRecall, guardKernelForRecallMode, resolveRecallMode } from "./recallMode.js";
 import type { MemoryRecallMode } from "./recallMode.js";
-import type { MemoryEmbeddingProvider } from "../store/embedding.js";
-import type {
-  MemoryEvent,
-  MemoryEventInput,
-  MemoryKernel,
-  MemoryPrepareTurnResult,
-  MemoryRecallRequest,
-  MemoryRuntime,
-  MemoryTurnRecord,
-  WakeMemoryContext
-} from "../contract/types.js";
 
 const resolveContextFromRequest = (request: MemoryRecallRequest): WakeMemoryContext => {
   return readMemoryContext({
@@ -59,7 +64,7 @@ export interface JsonlMemoryRuntimeConfig extends MemoryClockOptions {
 }
 
 export const memoryAuthorityRuntimeId = (runtimeHomePath: string): string =>
-  `runtime:${createHash("sha256").update(path.resolve(runtimeHomePath)).digest("hex")}`;
+  memoryRuntimeId(path.resolve(runtimeHomePath));
 
 export class JsonlMemoryRuntime implements MemoryRuntime {
   public readonly clock: MemoryClock;

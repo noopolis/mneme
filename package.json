@@ -19,6 +19,24 @@
       "import": "./dist/mcp/index.js"
     }
   },
+  "imports": {
+    "#hash": {
+      "mneme-source": {
+        "browser": "./src/platform/hash.browser.ts",
+        "default": "./src/platform/hash.node.ts"
+      },
+      "browser": "./dist/platform/hash.browser.js",
+      "default": "./dist/platform/hash.node.js"
+    },
+    "#proxy": {
+      "mneme-source": {
+        "browser": "./src/platform/proxy.browser.ts",
+        "default": "./src/platform/proxy.node.ts"
+      },
+      "browser": "./dist/platform/proxy.browser.js",
+      "default": "./dist/platform/proxy.node.js"
+    }
+  },
   "files": [
     "dist",
     "README.md"
@@ -34,21 +52,26 @@
     "build": "rm -rf dist && tsc --project tsconfig.build.json && chmod +x dist/cli/index.js",
     "clean": "rm -rf dist",
     "prepack": "npm run build",
-    "prepublishOnly": "npm run typecheck && npm test",
-    "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project .github/scripts/ci/tsconfig.json",
-    "test": "node --import tsx --test \"src/**/*.test.ts\"",
-    "emit-causal-fixture": "node --import tsx scripts/emit-causal-fixture.ts"
+    "prepublishOnly": "npm run check",
+    "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.core.json && tsc --project .github/scripts/ci/tsconfig.json",
+    "test": "node --conditions=mneme-source --import tsx --test \"src/**/*.test.ts\"",
+    "emit-causal-fixture": "node --conditions=mneme-source --import tsx scripts/emit-causal-fixture.ts",
+    "check:deps": "depcruise --config .dependency-cruiser.cjs src",
+    "check": "npm run check:deps && npm run typecheck && npm test"
   },
   "engines": {
     "node": ">=22.19.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
+    "@noble/hashes": "2.4.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
     "@noopolis/stele": "^0.0.2",
     "@types/node": "^24.12.4",
+    "dependency-cruiser": "18.9.0",
+    "esbuild": "0.28.2",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   }

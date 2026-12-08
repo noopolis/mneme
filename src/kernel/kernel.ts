@@ -1,20 +1,25 @@
-import { JsonlMemoryStore } from "../store/store.js";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
-import { createMemoryIndex } from "../store/sqliteIndex.js";
-import { CausalEventStore } from "../store/causalStore.js";
-import { appendToolOutcomeEvent, appendToolRequestEvent } from "../store/causalStore.js";
-import type { MemoryEmbeddingProvider } from "../store/embedding.js";
-import { memoryPolicy } from "../policy/policy.js";
-import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/authority.js";
-import { createHash } from "node:crypto";
-import { resolveCausalRunId } from "../contract/causal.js";
-import type {
-  MemoryEventInput,
-  MemoryKernel,
-  MemoryToolCall,
-  MemoryToolName,
-  MemoryToolResult
-} from "../contract/types.js";
+import { sha256Hex } from "#hash";
+import {
+  JsonlMemoryStore,
+  createMemoryIndex,
+  CausalEventStore,
+  appendToolOutcomeEvent,
+  appendToolRequestEvent,
+  type MemoryEmbeddingProvider
+} from "../store/index.js";
+import {
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions,
+  resolveCausalRunId,
+  type MemoryEventInput,
+  type MemoryKernel,
+  type MemoryToolCall,
+  type MemoryToolName,
+  type MemoryToolResult
+} from "../contract/index.js";
+import { memoryPolicy } from "../policy/core.js";
+import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/index.js";
 import {
   CandidateHandle,
   asNumber,
@@ -87,8 +92,8 @@ export class JsonlMemoryKernel implements MemoryKernel {
       runId: resolveCausalRunId(), agentId: principal, principalId: verified ? `agent:${principal}` : "system:mneme",
       causeEventIds: verified ? [call.envelope.wake_id] : [], tool, decision,
       argumentHash: hashArgumentsForEvidence(call.arguments),
-      requestHash: createHash("sha256").update(call.request_id).digest("hex"),
-      ...(verified && call.envelope.authority ? { authorityHash: createHash("sha256").update(call.envelope.authority).digest("hex") } : {})
+      requestHash: sha256Hex(call.request_id),
+      ...(verified && call.envelope.authority ? { authorityHash: sha256Hex(call.envelope.authority) } : {})
     });
   }
 
@@ -112,8 +117,8 @@ export class JsonlMemoryKernel implements MemoryKernel {
       eventId: call.envelope.wake_id,
       tool,
       argumentHash: hashArgumentsForEvidence(call.arguments),
-      requestHash: createHash("sha256").update(call.request_id).digest("hex"),
-      authorityHash: createHash("sha256").update(call.envelope.authority ?? "").digest("hex")
+      requestHash: sha256Hex(call.request_id),
+      authorityHash: sha256Hex(call.envelope.authority ?? "")
     });
   }
 

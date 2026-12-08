@@ -1,11 +1,19 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { hmacSha256Hex, sha256Hex } from "#hash";
+import { isProxy } from "#proxy";
+import { constantTimeEqual, randomBase64Url, utf8ByteLength } from "../platform/index.js";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import path from "node:path";
-import { types as utilTypes } from "node:util";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
+import {
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions,
+  canonicalJsonStringify,
+  hashCanonicalJson,
+  parseCanonicalJson,
+  type MemoryToolCall,
+  type MemoryToolCallEnvelope
+} from "../contract/index.js";
 
-import { canonicalJsonStringify, hashCanonicalJson, parseCanonicalJson } from "../contract/causal.js";
-import type { MemoryToolCall, MemoryToolCallEnvelope } from "../contract/types.js";
 
 /**
  * A deployment-owned handoff. It is deliberately not derived from model
@@ -56,12 +64,12 @@ const assertBoundedSnapshotGraph = (
   budget.nodes += 1;
   if (depth > SNAPSHOT_MAX_DEPTH || budget.nodes > SNAPSHOT_MAX_NODES) throw new Error("memory tool call graph exceeds bounds");
   if (typeof value === "string") {
-    budget.stringBytes += Buffer.byteLength(value, "utf8");
+    budget.stringBytes += utf8ByteLength(value);
     if (budget.stringBytes > SNAPSHOT_MAX_STRING_BYTES) throw new Error("memory tool call graph exceeds bounds");
     return;
   }
   if (typeof value !== "object" || value === null) return;
-  if (utilTypes.isProxy(value) || active.has(value)) throw new Error("invalid memory tool call graph");
+  if (isProxy(value) || active.has(value)) throw new Error("invalid memory tool call graph");
   const array = Array.isArray(value);
   const prototype = Object.getPrototypeOf(value);
   if (array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) {
@@ -92,7 +100,7 @@ const assertBoundedSnapshotGraph = (
     for (const key of names) {
       const descriptor = descriptors[key];
       if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) throw new Error("invalid memory tool call graph");
-      budget.stringBytes += Buffer.byteLength(key, "utf8");
+      budget.stringBytes += utf8ByteLength(key);
       if (budget.stringBytes > SNAPSHOT_MAX_STRING_BYTES) throw new Error("memory tool call graph exceeds bounds");
       assertBoundedSnapshotGraph(descriptor.value, budget, active, depth + 1);
     }
@@ -168,10 +176,9 @@ export const snapshotMemoryToolCall = (call: MemoryToolCall): MemoryToolCall => 
   return snapshot;
 };
 
-const hash = (value: string): string => createHash("sha256").update(value).digest("hex");
-const signature = (config: MemoryAuthorityConfig, payload: string): string => createHmac("sha256", config.secret)
-  .update(canonicalJsonStringify({ bank_id: config.bankId, runtime_id: config.runtimeId, payload }))
-  .digest("hex");
+const hash = sha256Hex;
+const signature = (config: MemoryAuthorityConfig, payload: string): string =>
+  hmacSha256Hex(config.secret, canonicalJsonStringify({ bank_id: config.bankId, runtime_id: config.runtimeId, payload }));
 
 export const createMemoryAuthorityHandoff = (config: MemoryAuthorityConfig): MemoryAuthorityHandoff => {
   const trusted = Object.freeze({ ...config });
@@ -192,7 +199,7 @@ export const createEphemeralMemoryAuthority = (
   bankId: string,
   runtimeId: string
 ): { config: MemoryAuthorityConfig; handoff: MemoryAuthorityHandoff } => {
-  const config = { bankId, runtimeId, secret: randomBytes(32).toString("base64url") };
+  const config = { bankId, runtimeId, secret: randomBase64Url(32) };
   return { config, handoff: createMemoryAuthorityHandoff(config) };
 };
 
@@ -269,9 +276,7 @@ export class MemoryAuthorityGuard {
     if (envelope.principal.agentId !== this.config.bankId) throw new Error("authority bank mismatch");
     const payload = authorityPayload({ request_id: snapshot.request_id, tool: snapshot.tool, arguments: snapshot.arguments, envelope: unsignedEnvelope });
     const expected = signature(this.config, payload);
-    const supplied = Buffer.from(authority ?? "", "utf8");
-    const expectedBytes = Buffer.from(expected, "utf8");
-    if (supplied.length !== expectedBytes.length || !timingSafeEqual(supplied, expectedBytes)) throw new Error("invalid authority handoff");
+    if (!constantTimeEqual(authority, expected)) throw new Error("invalid authority handoff");
     const authorityHash = hash(authority);
     const nonceHash = hash(`${envelope.principal.agentId}\u0000${envelope.thread_id}\u0000${envelope.nonce}`);
     const requestHash = hash(snapshot.request_id);

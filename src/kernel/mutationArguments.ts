@@ -3,7 +3,7 @@ import type {
   MemoryPromoteArguments,
   MemoryRegisterArguments,
   MemorySummarizeArguments
-} from "../contract/types.js";
+} from "../contract/index.js";
 import { hasText, isMemoryContent, isPlainObject, isSensitivity, isVisibility } from "./support.js";
 
 export type RegisterMutationArguments = MemoryRegisterArguments;

@@ -3,7 +3,7 @@ import type {
   MemoryOrigin,
   MemoryToolCallEnvelope,
   MemoryToolName
-} from "../contract/types.js";
+} from "../contract/index.js";
 
 /**
  * B59 capability guard (pairs with B27). Called at the top of every

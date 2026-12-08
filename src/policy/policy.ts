@@ -1,11 +1,11 @@
-import { canonicalPrincipalKey, canonicalScopeKey, sanitizePrincipalQualifier } from "../identity/ids.js";
+import { canonicalPrincipalKey, canonicalScopeKey, sanitizePrincipalQualifier } from "../identity/index.js";
 import type {
   MemoryDecision,
   MemoryPolicyInput,
   MemoryVisibility,
   MemorySensitivity,
   MemoryPrincipalRef
-} from "../contract/types.js";
+} from "../contract/index.js";
 
 const isPairMatch = (
   request: MemoryPrincipalRef,

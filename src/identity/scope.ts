@@ -1,5 +1,5 @@
 import { sanitizePrincipalQualifier } from "./ids.js";
-import type { WakeMemoryContext, MemoryPrincipalRef, MemoryContext, MemoryWakeKind } from "../contract/types.js";
+import type { WakeMemoryContext, MemoryPrincipalRef, MemoryContext, MemoryWakeKind } from "../contract/index.js";
 
 export interface ResolvedScopePlan {
   activePrincipal: MemoryPrincipalRef;

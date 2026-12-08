@@ -3,13 +3,13 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { JsonlMemoryStore } from "./store.js";
-import { canonicalScopeKey } from "../identity/ids.js";
+import { canonicalScopeKey } from "../identity/index.js";
 import { type MemoryIndexEmbeddingQuery, rankEventsByEmbedding } from "./embeddingSearch.js";
 import type {
   MemoryEvent,
   MemoryEventType,
   MemoryPrincipalRef
-} from "../contract/types.js";
+} from "../contract/index.js";
 
 export interface MemoryIndexQuery {
   allowedScopes?: string[];

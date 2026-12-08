@@ -2,8 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { CallToolResult, ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 
-import { createMemoryToolDescriptors } from "../contract/toolDescriptors.js";
-import type { MemoryToolResult } from "../contract/types.js";
+import { createMemoryToolDescriptors, type MemoryToolResult } from "../contract/index.js";
 import {
   createMcpToolContext,
   resolveMnemeMcpConfig,

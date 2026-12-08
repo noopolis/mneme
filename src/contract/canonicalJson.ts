@@ -1,4 +1,4 @@
-import { types as utilTypes } from "node:util";
+import { isProxy } from "#proxy";
 
 /** Native B41 canonical JSON implementation.  This deliberately does not use
  * JSON.parse: JSON.parse accepts duplicate keys, which is unsafe for evidence. */
@@ -27,7 +27,7 @@ const canonical = (value: unknown, seen = new Set<object>(), where = "root"): un
     }
     return value;
   }
-  if (typeof value !== "object" || value === null || utilTypes.isProxy(value) || seen.has(value)) {
+  if (typeof value !== "object" || value === null || isProxy(value) || seen.has(value)) {
     throw new Error(`${where}: non-canonical JSON value`);
   }
   seen.add(value);

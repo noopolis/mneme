@@ -4,7 +4,7 @@ import type {
   MemoryEventType,
   MemoryHead,
   MemoryLifecycleState
-} from "../contract/types.js";
+} from "../contract/index.js";
 
 /**
  * B59 lifecycle projection: a pure, rebuildable read model over the raw

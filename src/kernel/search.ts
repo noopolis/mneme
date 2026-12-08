@@ -1,7 +1,7 @@
-import { memoryPolicy } from "../policy/policy.js";
-import { runRecall } from "../recall/recall.js";
-import type { MemoryDecision, MemoryEvent, MemoryPrincipalRef } from "../contract/types.js";
-import type { MemoryEmbeddingProvider } from "../store/embedding.js";
+import { memoryPolicy } from "../policy/core.js";
+import { runRecall } from "../recall/index.js";
+import type { MemoryDecision, MemoryEvent, MemoryPrincipalRef } from "../contract/index.js";
+import type { MemoryEmbeddingProvider } from "../store/index.js";
 import { collectTombstones, isRecallableMemoryEvent, matchesQuery } from "./support.js";
 
 interface SearchInput {

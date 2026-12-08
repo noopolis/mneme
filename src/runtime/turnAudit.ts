@@ -1,4 +1,4 @@
-import type { MemoryEvent } from "../contract/types.js";
+import type { MemoryEvent } from "../contract/index.js";
 
 /**
  * Tag stamped on every event `recordTurn` writes about a turn (the wake
