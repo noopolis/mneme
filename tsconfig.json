@@ -3,6 +3,7 @@
     "target": "ES2023",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "customConditions": ["mneme-source"],
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,

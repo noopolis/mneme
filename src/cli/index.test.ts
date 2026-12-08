@@ -24,7 +24,7 @@ test("CLI refuses invalid clock settings before startup or writes", async () => 
         [["--clock-origin", "2000-01-01T00:00:00Z", "--clock-anchor-ms", "1.5"], /integer/]
       ] as const) {
         const result = spawnSync(process.execPath, [
-          "--import", "tsx", entrypoint, command, "--runtime-home", root,
+          "--conditions=mneme-source", "--import", "tsx", entrypoint, command, "--runtime-home", root,
           "--agent-id", "agent-a", "--run-id", "clock-test", ...options
         ], { encoding: "utf8", timeout: 10_000, env });
         assert.equal(result.error, undefined);

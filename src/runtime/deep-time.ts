@@ -1,7 +1,12 @@
-import { selectDirtyScopes } from "../store/lifecycle.js";
-import type { MemoryStore } from "../store/store.js";
-import type { DirtyScope, MemoryEvent, MemoryEventInput } from "../contract/types.js";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
+import { selectDirtyScopes, type MemoryStore } from "../store/index.js";
+import {
+  type DirtyScope,
+  type MemoryEvent,
+  type MemoryEventInput,
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions
+} from "../contract/index.js";
 
 const DEEP_TIME_SOURCE = "mneme/deep-time";
 const DEEP_TIME_PRINCIPAL = { agentId: "mneme-deep-time", scope: "global" as const };

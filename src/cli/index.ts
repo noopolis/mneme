@@ -78,8 +78,8 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  const { connectMnemeMcpStdio } = await import("../mcp/server.js");
-  const { parseMnemeMcpArgs } = await import("../mcp/config.js");
+  const { connectMnemeMcpStdio } = await import("../mcp/index.js");
+  const { parseMnemeMcpArgs } = await import("../mcp/index.js");
   await connectMnemeMcpStdio(parseMnemeMcpArgs(args));
 };
 

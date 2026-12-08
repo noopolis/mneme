@@ -4,7 +4,7 @@ import type {
   MemoryEvent,
   MemoryEventType,
   MemoryPrincipalRef
-} from "../contract/types.js";
+} from "../contract/index.js";
 
 export interface MemoryIndexEmbeddingQuery {
   allowedScopes?: string[];

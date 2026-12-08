@@ -1,7 +1,6 @@
-import { sha256Hex } from "../platform/crypto.js";
+import { sha256Hex } from "#hash";
 
-import { canonicalJsonBytes, memoryStreamId } from "../contract/causal.js";
-import type { CausalEvent } from "../contract/causal.js";
+import { canonicalJsonBytes, memoryStreamId, type CausalEvent } from "../contract/index.js";
 import type { CausalEventStore } from "./causalStore.js";
 
 const digest = (value: unknown): string =>

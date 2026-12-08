@@ -1,6 +1,6 @@
-import { sha256Hex } from "../platform/crypto.js";
+import { sha256Hex } from "#hash";
 
-import type { MemoryToolName, MemoryToolResult } from "../contract/types.js";
+import type { MemoryToolName, MemoryToolResult } from "../contract/index.js";
 
 export const UNTRUSTED_ARGUMENT_SHA256 = sha256Hex("mneme.untrusted-tool-call.argument.v1\0");
 export const UNTRUSTED_REQUEST_SHA256 = sha256Hex("mneme.untrusted-tool-call.request.v1\0");

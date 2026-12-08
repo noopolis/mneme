@@ -1,29 +1,29 @@
-import { sha256Hex } from "../platform/crypto.js";
-import { resolveClock } from "../contract/clock.js";
-import { canonicalScopeKey, memoryScopeId, sanitizePrincipalQualifier } from "../identity/ids.js";
-import { hashCanonicalJson } from "../contract/causal.js";
-import { memoryStreamId, resolveCausalRunId } from "../contract/causal.js";
-import type { CausalEventStore } from "../store/causalStore.js";
-import type {
-  MemoryDecision,
-  MemoryEvent,
-  MemoryEventInput,
-  MemoryEventType,
-  MemoryContent,
-  MemoryLocateArguments,
-  MemoryPrincipalRef,
-  MemorySearchArguments,
-  MemoryToolCall,
-  MemoryToolAudit,
-  MemoryToolCallEnvelope,
-  MemoryToolDecision,
-  MemoryToolName,
-  MemoryToolResult,
-  MemoryToolResultContent,
-  MemoryVisibility,
-  MemorySensitivity
-} from "../contract/types.js";
-import type { JsonlMemoryStore } from "../store/store.js";
+import { sha256Hex } from "#hash";
+import {
+  resolveClock,
+  hashCanonicalJson,
+  memoryStreamId,
+  resolveCausalRunId,
+  type MemoryDecision,
+  type MemoryEvent,
+  type MemoryEventInput,
+  type MemoryEventType,
+  type MemoryContent,
+  type MemoryLocateArguments,
+  type MemoryPrincipalRef,
+  type MemorySearchArguments,
+  type MemoryToolCall,
+  type MemoryToolAudit,
+  type MemoryToolCallEnvelope,
+  type MemoryToolDecision,
+  type MemoryToolName,
+  type MemoryToolResult,
+  type MemoryToolResultContent,
+  type MemoryVisibility,
+  type MemorySensitivity
+} from "../contract/index.js";
+import { canonicalScopeKey, memoryScopeId, sanitizePrincipalQualifier } from "../identity/index.js";
+import type { CausalEventStore, JsonlMemoryStore } from "../store/index.js";
 
 export interface CandidateHandle {
   decision: MemoryDecision;

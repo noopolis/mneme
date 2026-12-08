@@ -1,7 +1,11 @@
-import { resolveCausalRunId } from "../contract/causal.js";
-import type { MemoryEvent, MemoryPrincipalRef, MemoryToolCall } from "../contract/types.js";
-import { appendMemoryWrittenEvent, type CausalEventStore } from "../store/causalStore.js";
-import { appendMemoryForgottenEvidence, appendMemoryPromotedEvidence, appendMemorySummaryEvidence } from "../store/lifecycleEvidence.js";
+import {
+  resolveCausalRunId,
+  type MemoryEvent,
+  type MemoryPrincipalRef,
+  type MemoryToolCall
+} from "../contract/index.js";
+import { appendMemoryWrittenEvent, type CausalEventStore } from "../store/index.js";
+import { appendMemoryForgottenEvidence, appendMemoryPromotedEvidence, appendMemorySummaryEvidence } from "../store/internal.js";
 import { sanitizePrincipal } from "./support.js";
 
 export const assertMutationPrincipalMatchesEnvelope = (

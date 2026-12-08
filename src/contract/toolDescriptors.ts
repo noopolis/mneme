@@ -1,4 +1,4 @@
-import { randomUuid } from "../platform/crypto.js";
+import { randomUuid } from "../platform/index.js";
 import { MEMORY_TOOL_ENVELOPE_TTL_MS, resolveClock, sampleClock, type MemoryClockOptions } from "./clock.js";
 import type {
   MemoryExecutableToolName,

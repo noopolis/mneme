@@ -1,9 +1,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { MNEME_CAUSAL_EVIDENCE_EXPORT_FILE_NAME, MNEME_CAUSAL_EVIDENCE_EXPORT_VERSION } from "../contract/memoryExport.js";
+import {
+  MNEME_CAUSAL_EVIDENCE_EXPORT_FILE_NAME,
+  MNEME_CAUSAL_EVIDENCE_EXPORT_VERSION,
+  type MemoryClockOptions
+} from "../contract/index.js";
 import { CausalEventStore } from "./causalStore.js";
-import type { MemoryClockOptions } from "../contract/clock.js";
 
 /** Safe B45 evidence egress. It exports only a finalized, scoped causal stream. */
 export const causalEvidenceExportFilePath = (runtimeHomePath: string): string =>

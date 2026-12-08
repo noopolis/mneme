@@ -1,10 +1,11 @@
-import { randomUuid, sha256Hex } from "../platform/crypto.js";
+import { sha256Hex } from "#hash";
+import { randomUuid } from "../platform/index.js";
 
 import type {
   MemoryEvent,
   MemoryPrincipalRef,
   MemoryEventInput
-} from "../contract/types.js";
+} from "../contract/index.js";
 
 export const canonicalPrincipalKey = (principal: MemoryPrincipalRef): string => {
   const parts = [`agent:${principal.agentId}`, `scope:${principal.scope}`];
@@ -20,6 +21,12 @@ export const pairScopeId = (left: string, right: string): string => {
   const sorted = [left, right].map((value) => value.trim()).sort();
   return `${sorted[0]}::${sorted[1]}`;
 };
+
+/**
+ * Authority runtime id of one memory bank. The caller passes a canonical name
+ * for its storage: Node a resolved path, a browser its own namespace string.
+ */
+export const memoryRuntimeId = (namespace: string): string => `runtime:${sha256Hex(namespace)}`;
 
 export const makeEventId = (): string => `evt_${randomUuid()}`;
 

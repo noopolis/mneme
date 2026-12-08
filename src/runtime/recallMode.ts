@@ -1,27 +1,28 @@
-import { sha256Hex } from "../platform/crypto.js";
-import { rankCandidates, runRecall } from "../recall/recall.js";
-import { resolveClock, type MemoryClockOptions } from "../contract/clock.js";
+import { sha256Hex } from "#hash";
+import { rankCandidates, runRecall } from "../recall/index.js";
+import {
+  resolveClock,
+  type MemoryClockOptions,
+  resolveCausalRunId,
+  type MemoryEvent,
+  type MemoryKernel,
+  type MemoryPacket,
+  type MemoryPrincipalRef,
+  type MemoryRecallAudit,
+  type MemoryToolCall,
+  type MemoryToolResult
+} from "../contract/index.js";
 import { clampTokenBudget } from "./support.js";
-import { resolveCausalRunId } from "../contract/causal.js";
-import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/authority.js";
-import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/causalStore.js";
-import { hashArgumentsForEvidence } from "../kernel/support.js";
+import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/index.js";
+import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/index.js";
+import { hashArgumentsForEvidence } from "../kernel/index.js";
 import {
   malformedUntrustedToolCall,
   unavailableUntrustedToolCall,
   UNTRUSTED_ARGUMENT_SHA256,
   UNTRUSTED_REQUEST_SHA256
-} from "../kernel/untrusted.js";
+} from "../kernel/internal.js";
 import type { MemoryRecallEntry } from "./support.js";
-import type {
-  MemoryEvent,
-  MemoryKernel,
-  MemoryPacket,
-  MemoryPrincipalRef,
-  MemoryRecallAudit,
-  MemoryToolCall,
-  MemoryToolResult
-} from "../contract/types.js";
 
 /**
  * B70 ablation knob: trusted runtime control for the B0 memory-influence

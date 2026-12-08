@@ -1,4 +1,4 @@
-import { isProxy } from "../platform/crypto.js";
+import { isProxy } from "#proxy";
 
 /** Native B41 canonical JSON implementation.  This deliberately does not use
  * JSON.parse: JSON.parse accepts duplicate keys, which is unsafe for evidence. */

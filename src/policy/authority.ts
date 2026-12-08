@@ -1,10 +1,19 @@
-import { constantTimeEqual, hmacSha256Hex, isProxy, randomBase64Url, sha256Hex, utf8ByteLength } from "../platform/crypto.js";
+import { hmacSha256Hex, sha256Hex } from "#hash";
+import { isProxy } from "#proxy";
+import { constantTimeEqual, randomBase64Url, utf8ByteLength } from "../platform/index.js";
 import { appendFile, mkdir, open, readFile } from "node:fs/promises";
 import path from "node:path";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
+import {
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions,
+  canonicalJsonStringify,
+  hashCanonicalJson,
+  parseCanonicalJson,
+  type MemoryToolCall,
+  type MemoryToolCallEnvelope
+} from "../contract/index.js";
 
-import { canonicalJsonStringify, hashCanonicalJson, parseCanonicalJson } from "../contract/causal.js";
-import type { MemoryToolCall, MemoryToolCallEnvelope } from "../contract/types.js";
 
 /**
  * A deployment-owned handoff. It is deliberately not derived from model

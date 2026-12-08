@@ -1,14 +1,10 @@
-import { projectLifecycle } from "../store/lifecycle.js";
-import type { JsonlMemoryStore } from "../store/store.js";
-import type { CausalEventStore } from "../store/causalStore.js";
-import { memoryPolicy } from "../policy/policy.js";
-import { assertToolCapability } from "../policy/capability.js";
-import { assertWriteScope } from "../policy/writeScope.js";
+import { projectLifecycle, type JsonlMemoryStore, type CausalEventStore } from "../store/index.js";
+import { memoryPolicy, assertToolCapability, assertWriteScope } from "../policy/core.js";
 import type {
   MemoryEventInput,
   MemoryToolCall,
   MemoryToolResult
-} from "../contract/types.js";
+} from "../contract/index.js";
 import {
   asNumber,
   collectTombstones,

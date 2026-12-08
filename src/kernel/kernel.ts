@@ -1,20 +1,25 @@
-import { sha256Hex } from "../platform/crypto.js";
-import { JsonlMemoryStore } from "../store/store.js";
-import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
-import { createMemoryIndex } from "../store/sqliteIndex.js";
-import { CausalEventStore } from "../store/causalStore.js";
-import { appendToolOutcomeEvent, appendToolRequestEvent } from "../store/causalStore.js";
-import type { MemoryEmbeddingProvider } from "../store/embedding.js";
-import { memoryPolicy } from "../policy/policy.js";
-import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/authority.js";
-import { resolveCausalRunId } from "../contract/causal.js";
-import type {
-  MemoryEventInput,
-  MemoryKernel,
-  MemoryToolCall,
-  MemoryToolName,
-  MemoryToolResult
-} from "../contract/types.js";
+import { sha256Hex } from "#hash";
+import {
+  JsonlMemoryStore,
+  createMemoryIndex,
+  CausalEventStore,
+  appendToolOutcomeEvent,
+  appendToolRequestEvent,
+  type MemoryEmbeddingProvider
+} from "../store/index.js";
+import {
+  resolveClock,
+  type MemoryClock,
+  type MemoryClockOptions,
+  resolveCausalRunId,
+  type MemoryEventInput,
+  type MemoryKernel,
+  type MemoryToolCall,
+  type MemoryToolName,
+  type MemoryToolResult
+} from "../contract/index.js";
+import { memoryPolicy } from "../policy/core.js";
+import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/index.js";
 import {
   CandidateHandle,
   asNumber,

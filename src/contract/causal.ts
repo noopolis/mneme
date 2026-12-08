@@ -1,4 +1,5 @@
-import { sha256Hex } from "../platform/crypto.js";
+import { sha256Hex } from "#hash";
+import { processEnv, type Environment } from "../platform/index.js";
 import * as z from "zod/v4";
 import { canonicalJsonBytes, canonicalJsonStringify, parseCanonicalJson, parseCanonicalJsonBytes } from "./canonicalJson.js";
 
@@ -249,7 +250,7 @@ export const NOOPOLIS_RUN_ID_ENV = "NOOPOLIS_RUN_ID";
  * (injected into every container by the root compiler), never from model
  * output. A causal event cannot be emitted without an explicit run id.
  */
-export const resolveCausalRunId = (env: NodeJS.ProcessEnv = process.env): string => {
+export const resolveCausalRunId = (env: Environment = processEnv()): string => {
   const value = env[NOOPOLIS_RUN_ID_ENV];
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new Error(`${NOOPOLIS_RUN_ID_ENV} must be set to a non-blank value`);
