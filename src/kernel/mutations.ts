@@ -1,4 +1,4 @@
-import { projectLifecycle, type JsonlMemoryStore, type CausalEventStore } from "../store/index.js";
+import { projectLifecycle, type PortJsonlMemoryStore as JsonlMemoryStore, type CausalEventStore } from "../store/core.js";
 import { memoryPolicy, assertToolCapability, assertWriteScope } from "../policy/core.js";
 import type {
   MemoryEventInput,

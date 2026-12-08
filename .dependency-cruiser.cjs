@@ -9,6 +9,7 @@ const BARREL = "^src/[^/]+/(index|core|internal)\\.ts$";
 const TEST = "\\.test\\.ts$";
 // The entry points that promise to run without Node.
 const CORE = "^src/(core|policy/core)\\.ts$";
+const BROWSER_ENTRY = "^src/browser/index\\.ts$";
 // Packages the browser-safe core may use. Anything else is assumed Node-only.
 const PURE_PACKAGES = "node_modules/(@noble/hashes|zod)/";
 // Reachability rules only match on paths, so name the built-ins.
@@ -29,6 +30,27 @@ module.exports = {
       severity: "error",
       from: { path: CORE },
       to: { path: "node_modules/", pathNot: PURE_PACKAGES, reachable: true }
+    },
+    {
+      name: "browser-no-node-builtins",
+      comment: "Browser adapters and the browser entry never import node:*.",
+      severity: "error",
+      from: { path: "^src/browser/index\\.ts$" },
+      to: { path: NODE_BUILTIN, reachable: true }
+    },
+    {
+      name: "node-adapter-not-in-browser-bundle",
+      comment: "Node fs and SQLite adapters never reach the browser or core bundles.",
+      severity: "error",
+      from: { path: `${CORE}|${BROWSER_ENTRY}` },
+      to: { path: "^src/store/node/", reachable: true }
+    },
+    {
+      name: "node-adapter-not-browser",
+      comment: "Node adapters never import the browser adapters.",
+      severity: "error",
+      from: { path: "^src/store/node/", pathNot: TEST },
+      to: { path: "^src/store/browser/", reachable: true }
     },
     {
       name: "no-circular",

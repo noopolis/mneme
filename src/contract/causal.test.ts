@@ -109,3 +109,9 @@ test("mnemeCausalEventId and memoryStreamId produce the documented formats", () 
   assert.equal(mnemeCausalEventId("abc"), "mneme:abc");
   assert.equal(memoryStreamId("agent-a"), "memory:agent-a");
 });
+
+test("resolveCausalRunId prefers an explicit run id over the environment", () => {
+  assert.equal(resolveCausalRunId({ NOOPOLIS_RUN_ID: "env-run" } as NodeJS.ProcessEnv, " option-run "), "option-run");
+  assert.equal(resolveCausalRunId({} as NodeJS.ProcessEnv, "option-run"), "option-run");
+  assert.throws(() => resolveCausalRunId({ NOOPOLIS_RUN_ID: "env-run" } as NodeJS.ProcessEnv, " "), /causal run id must be a non-blank string/);
+});

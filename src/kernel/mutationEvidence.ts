@@ -1,10 +1,9 @@
 import {
-  resolveCausalRunId,
   type MemoryEvent,
   type MemoryPrincipalRef,
   type MemoryToolCall
 } from "../contract/index.js";
-import { appendMemoryWrittenEvent, type CausalEventStore } from "../store/index.js";
+import { appendMemoryWrittenEvent, type CausalEventStore } from "../store/core.js";
 import { appendMemoryForgottenEvidence, appendMemoryPromotedEvidence, appendMemorySummaryEvidence } from "../store/internal.js";
 import { sanitizePrincipal } from "./support.js";
 
@@ -28,7 +27,7 @@ export const recordMemoryWriteEvidence = (
 ): Promise<unknown> => {
   const principal = assertMutationPrincipalMatchesEnvelope(call, event);
   return appendMemoryWrittenEvent(causalStore, {
-  runId: resolveCausalRunId(),
+  runId: causalStore.runId(),
   agentId: principal.agentId,
   principalId: `agent:${principal.agentId}`,
   causeEventIds: [call.envelope.wake_id],
@@ -47,7 +46,7 @@ export const recordMemorySummaryEvidence = (
 ): Promise<unknown> => {
   const principal = assertMutationPrincipalMatchesEnvelope(call, result);
   return appendMemorySummaryEvidence(causalStore, {
-  runId: resolveCausalRunId(),
+  runId: causalStore.runId(),
   agentId: principal.agentId,
   principalId: `agent:${principal.agentId}`,
   causeEventIds: [call.envelope.wake_id],
@@ -67,7 +66,7 @@ export const recordMemoryForgottenEvidence = (
 ): Promise<unknown> => {
   const principal = assertMutationPrincipalMatchesEnvelope(call, result);
   return appendMemoryForgottenEvidence(causalStore, {
-  runId: resolveCausalRunId(),
+  runId: causalStore.runId(),
   agentId: principal.agentId,
   principalId: `agent:${principal.agentId}`,
   causeEventIds: [call.envelope.wake_id],
@@ -87,7 +86,7 @@ export const recordMemoryPromotedEvidence = (
 ): Promise<unknown> => {
   const principal = assertMutationPrincipalMatchesEnvelope(call, result);
   return appendMemoryPromotedEvidence(causalStore, {
-  runId: resolveCausalRunId(),
+  runId: causalStore.runId(),
   agentId: principal.agentId,
   principalId: `agent:${principal.agentId}`,
   causeEventIds: [call.envelope.wake_id],

@@ -3,64 +3,27 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { JsonlMemoryStore } from "./store.js";
-import { canonicalScopeKey } from "../identity/index.js";
 import { type MemoryIndexEmbeddingQuery, rankEventsByEmbedding } from "./embeddingSearch.js";
-import type {
-  MemoryEvent,
-  MemoryEventType,
-  MemoryPrincipalRef
-} from "../contract/index.js";
+import type { MemoryEvent } from "../contract/index.js";
+import { normalizeIndexScope, searchableText, uniqueSorted } from "./indexText.js";
+import type { MemoryIndex, MemoryIndexQuery, MemoryIndexSearchResult } from "./memoryIndex.js";
+import { queryMemoryRows } from "./sqliteQuery.js";
 
-export interface MemoryIndexQuery {
-  allowedScopes?: string[];
-  query?: string;
-  tags?: string[];
-  entities?: string[];
-  types?: MemoryEventType[];
-  principalAgentId?: string;
-  principalScope?: MemoryPrincipalRef["scope"];
-  principalQualifier?: string;
-  limit?: number;
-  offset?: number;
-}
-
-export interface MemoryIndexSearchResult {
-  event: MemoryEvent;
-  score: number;
-}
-
-interface RawIndexRow {
-  event_json: string;
-  score: number;
-  created_at: string;
-  event_id: string;
-  checksum: string;
-}
+export type { MemoryIndexQuery, MemoryIndexSearchResult } from "./memoryIndex.js";
 
 const defaultIndexFileName = "index.sqlite";
-
-const normalizeScope = (scope?: string): string => canonicalScopeKey(scope);
-
-const uniqueSorted = (values: string[]): string[] =>
-  [...new Set(values.map((value) => value.trim().toLowerCase()).filter(Boolean))].sort();
-
-const splitQueryTokens = (query: string): string[] => {
-  return uniqueSorted(query.split(/[^a-z0-9]+/u).filter((value) => value.length >= 2));
-};
-
-const escapeLikeTerm = (value: string): string =>
-  value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
-
-const placeholders = (count: number): string => new Array(count).fill("?").join(", ");
 
 export interface SQLiteIndexConfig {
   runtimeHomePath: string;
   indexFilePath?: string;
+  /** `false` forces the LIKE fallback so tests can compare it with the in-memory index. */
+  fts?: boolean;
 }
 
-export class SQLiteMemoryIndex {
+export class SQLiteMemoryIndex implements MemoryIndex {
   private readonly db: DatabaseSync;
   private readonly dbPath: string;
+  private readonly ftsMode: boolean;
   private ftsEnabled: boolean | undefined;
 
   constructor(options: SQLiteIndexConfig) {
@@ -68,6 +31,7 @@ export class SQLiteMemoryIndex {
     mkdirSync(memoryPath, { recursive: true });
     this.dbPath = options.indexFilePath ?? path.join(memoryPath, defaultIndexFileName);
     this.db = new DatabaseSync(this.dbPath);
+    this.ftsMode = options.fts !== false;
   }
 
   async rebuildFromStore(): Promise<void> {
@@ -80,14 +44,14 @@ export class SQLiteMemoryIndex {
   }
 
   async query(input: MemoryIndexQuery): Promise<MemoryIndexSearchResult[]> {
-    return this.runQuery(input);
+    return queryMemoryRows(this.db, this.useFtsFallback(), input);
   }
 
   async queryByEmbedding(input: MemoryIndexEmbeddingQuery): Promise<MemoryIndexSearchResult[]> {
     const candidateLimit = Number.isFinite(input.limit ?? Number.NaN) && (input.limit ?? 0) > 0
       ? Math.max(1, Math.floor(input.limit as number))
       : 100;
-    const scored = await rankEventsByEmbedding(this.runQuery({
+    const scored = await rankEventsByEmbedding(queryMemoryRows(this.db, this.useFtsFallback(), {
       allowedScopes: input.allowedScopes,
       tags: input.tags,
       entities: input.entities,
@@ -129,6 +93,9 @@ export class SQLiteMemoryIndex {
   }
 
   private useFtsFallback(): boolean {
+    if (!this.ftsMode) {
+      return false;
+    }
     if (this.ftsEnabled === undefined) {
       this.ftsEnabled = this.detectFts();
     }
@@ -148,21 +115,10 @@ export class SQLiteMemoryIndex {
   private rebuildSchema(events: MemoryEvent[]): void {
     const normalized = [...events]
       .map((event) => {
-        const scope = normalizeScope(event.scope);
+        const scope = normalizeIndexScope(event.scope);
         const tags = uniqueSorted(event.tags ?? []);
         const entities = uniqueSorted(event.entities ?? []);
-        const searchable = JSON.stringify({
-          id: event.id,
-          type: event.type,
-          scope,
-          principal: event.principal,
-          visibility: event.visibility,
-          sensitivity: event.sensitivity,
-          source: event.source,
-          tags,
-          entities,
-          content: event.content
-        }).toLowerCase();
+        const searchable = searchableText(event);
 
         return {
           event,
@@ -280,120 +236,6 @@ export class SQLiteMemoryIndex {
       this.db.exec("ROLLBACK");
       throw error;
     }
-  }
-
-  private runQuery(input: MemoryIndexQuery): MemoryIndexSearchResult[] {
-    const where: string[] = [];
-    const whereParams: string[] = [];
-    const scoreParams: string[] = [];
-
-    const allowedScopes = uniqueSorted((input.allowedScopes ?? []).map(normalizeScope).filter(Boolean));
-    if (allowedScopes.length > 0) {
-      where.push(`e.scope IN (${placeholders(allowedScopes.length)})`);
-      whereParams.push(...allowedScopes);
-    }
-
-    const types = uniqueSorted(input.types ?? []);
-    if (types.length > 0) {
-      where.push(`e.type IN (${placeholders(types.length)})`);
-      whereParams.push(...types);
-    }
-
-    if (input.principalAgentId) {
-      where.push("e.principal_agent_id = ?");
-      whereParams.push(input.principalAgentId);
-    }
-
-    if (input.principalScope) {
-      where.push("e.principal_scope = ?");
-      whereParams.push(input.principalScope);
-    }
-
-    if (input.principalQualifier) {
-      where.push("e.principal_qualifier = ?");
-      whereParams.push(input.principalQualifier);
-    }
-
-    const tags = uniqueSorted(input.tags ?? []);
-    if (tags.length > 0) {
-      where.push(`
-        e.event_id IN (
-          SELECT event_id
-          FROM memory_event_tags
-          WHERE tag IN (${placeholders(tags.length)})
-          GROUP BY event_id
-          HAVING COUNT(DISTINCT tag) = ${tags.length}
-        )
-      `);
-      whereParams.push(...tags);
-    }
-
-    const entities = uniqueSorted(input.entities ?? []);
-    if (entities.length > 0) {
-      where.push(`
-        e.event_id IN (
-          SELECT event_id
-          FROM memory_event_entities
-          WHERE entity IN (${placeholders(entities.length)})
-          GROUP BY event_id
-          HAVING COUNT(DISTINCT entity) = ${entities.length}
-        )
-      `);
-      whereParams.push(...entities);
-    }
-
-    const queryTokens = splitQueryTokens(input.query ?? "");
-    let searchScore = "0";
-    if (queryTokens.length > 0) {
-      if (this.useFtsFallback() && this.tableExists("memory_events_fts")) {
-        const match = queryTokens.map((token) => `${token}*`).join(" ");
-        where.push(`e.event_id IN (SELECT event_id FROM memory_events_fts WHERE memory_events_fts MATCH ?)`);
-        whereParams.push(match);
-        searchScore = "1.0";
-      } else {
-        const scoreParts: string[] = [];
-        for (const token of queryTokens) {
-          const like = `%${escapeLikeTerm(token)}%`;
-          where.push(`LOWER(e.searchable_text) LIKE ? ESCAPE '\\'`);
-          whereParams.push(like);
-          scoreParts.push("CASE WHEN LOWER(e.searchable_text) LIKE ? ESCAPE '\\' THEN 1 ELSE 0 END");
-          scoreParams.push(like);
-        }
-        searchScore = `(${scoreParts.join(" + ")})`;
-      }
-    }
-
-    const clause = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
-    const orderBy = "ORDER BY score DESC, e.created_at DESC, e.scope ASC, e.event_id ASC, e.checksum ASC";
-    const limit = input.limit ?? 100;
-    const safeLimit = Number.isFinite(limit) && limit > 0 ? limit : 100;
-    const offset = input.offset ?? 0;
-    const safeOffset = Number.isFinite(offset) && offset >= 0 ? offset : 0;
-
-    const statement = this.db.prepare(`
-      SELECT
-        e.event_json AS event_json,
-        ${searchScore} AS score
-      FROM memory_events e
-      ${clause}
-      GROUP BY e.event_id
-      ${orderBy}
-      LIMIT ${safeLimit}
-      OFFSET ${safeOffset}
-    `);
-
-    const rows = statement.all(...scoreParams, ...whereParams) as unknown as RawIndexRow[];
-    return rows.map((row) => ({
-      event: JSON.parse(row.event_json) as MemoryEvent,
-      score: Number(row.score)
-    }));
-  }
-
-  private tableExists(tableName: string): boolean {
-    const row = this.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(tableName) as
-      | { name: string | null }
-      | undefined;
-    return Boolean(row?.name);
   }
 }
 

@@ -7,6 +7,7 @@ This folder exposes Mneme through Model Context Protocol.
 - `config.ts` normalizes server options and CLI/environment input.
 - `schemas.ts` defines MCP-facing Zod input schemas.
 - `server.ts` registers Mneme tools and starts stdio transport.
+- `core.ts` is the browser-safe barrel: the schemas only, re-exported from `src/core.ts`.
 - `index.ts` is the public MCP barrel.
 
 ## Rules

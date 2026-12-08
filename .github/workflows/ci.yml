@@ -33,6 +33,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -52,6 +53,13 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Use the runner's Chrome for the browser round-trip test
+        run: |
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$chrome" ]; then echo "no Chrome on this runner" >&2; exit 1; fi
+          "$chrome" --version
+          echo "MNEME_CHROME=$chrome" >> "$GITHUB_ENV"
 
       - name: Test
         run: npm test

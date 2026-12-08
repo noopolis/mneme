@@ -31,7 +31,11 @@ const SCENARIO = `
     eventId: mneme.makeEventId().replace(/[0-9a-f]/g, "x"),
     nonce: envelope.nonce.replace(/[0-9a-f-]{36}$/, "uuid"),
     packet: mneme.buildWakePacketText({ networkId: "noopolis", roomId: "agora" }, "status?", recall.packet),
-    runtimeId: mneme.memoryRuntimeId("opfs:/noopolis/project/mara")
+    runtimeId: mneme.memoryRuntimeId("opfs:/noopolis/project/mara"),
+    claimAccepted: mneme.schemaForModelToolName("memory_register").shape.content
+      .safeParse({ kind: "claim", subject: "mara", predicate: "leads", object: "agora" }).success,
+    loneClaimAccepted: mneme.schemaForModelToolName("memory_register").shape.content
+      .safeParse({ kind: "claim", claim: "mara leads" }).success
   };
 `;
 
@@ -62,7 +66,8 @@ test("src/core.ts bundles for the browser and runs without Node", async () => {
   );
   for (const covered of [
     "src/contract/causal.ts", "src/identity/ids.ts", "src/policy/policy.ts", "src/recall/recall.ts",
-    "src/platform/hash.browser.ts", "src/platform/proxy.browser.ts"
+    "src/platform/hash.browser.ts", "src/platform/proxy.browser.ts",
+    "src/store/ledger.ts", "src/store/memoryIndex.ts", "src/policy/authority.ts", "src/mcp/schemas.ts"
   ]) {
     assert.ok(inputs.includes(covered), `${covered} is not in the browser bundle`);
   }

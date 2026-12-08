@@ -3,7 +3,6 @@ import { rankCandidates, runRecall } from "../recall/index.js";
 import {
   resolveClock,
   type MemoryClockOptions,
-  resolveCausalRunId,
   type MemoryEvent,
   type MemoryKernel,
   type MemoryPacket,
@@ -13,9 +12,9 @@ import {
   type MemoryToolResult
 } from "../contract/index.js";
 import { clampTokenBudget } from "./support.js";
-import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/index.js";
-import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/index.js";
-import { hashArgumentsForEvidence } from "../kernel/index.js";
+import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/core.js";
+import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore, type LedgerBackend } from "../store/core.js";
+import { hashArgumentsForEvidence } from "../kernel/core.js";
 import {
   malformedUntrustedToolCall,
   unavailableUntrustedToolCall,
@@ -40,9 +39,14 @@ const RECALL_MODES: ReadonlySet<string> = new Set(["on", "off", "shuffled"]);
 
 const isMemoryRecallMode = (value: string): value is MemoryRecallMode => RECALL_MODES.has(value);
 
+const hostEnv = (): Record<string, string | undefined> => {
+  const host = globalThis as { process?: { env?: Record<string, string | undefined> } };
+  return host.process?.env ?? {};
+};
+
 export const resolveRecallMode = (
   configValue: string | undefined,
-  env: NodeJS.ProcessEnv = process.env
+  env: Record<string, string | undefined> = hostEnv()
 ): MemoryRecallMode => {
   const configCandidate = configValue !== undefined && configValue.trim().length > 0 ? configValue : undefined;
   const source = configCandidate ?? env[MNEME_RECALL_MODE_ENV];
@@ -192,7 +196,8 @@ export const buildShuffledRecall = (input: RecallModeInput): RecallModeResult =>
  * forget, promote) stay live in every mode — the ablation is recall-only.
  */
 export interface RecallModeEvidenceConfig extends MemoryClockOptions {
-  runtimeHomePath: string;
+  /** Same home the kernel guard uses: a path, or the injected ledger. */
+  runtimeHomePath: string | LedgerBackend;
   authority: MemoryAuthorityConfig;
   causalStore: CausalEventStore;
 }
@@ -227,7 +232,7 @@ export const guardKernelForRecallMode = (kernel: MemoryKernel, mode: MemoryRecal
     if (!evidence) return { ...emptyResult(call, tool), decision: "malformed_request", error: "invalid authority" };
     try {
       await appendToolOutcomeEvent(evidence.causalStore, {
-        runId: resolveCausalRunId(), agentId: "mneme-system", principalId: "system:mneme", causeEventIds: [], tool,
+        runId: evidence.causalStore.runId(), agentId: "mneme-system", principalId: "system:mneme", causeEventIds: [], tool,
         decision: "malformed_request", argumentHash: hashArgumentsForEvidence(call.arguments), requestHash: sha256Hex(call.request_id)
       });
     } catch { return unavailableRead(call, tool, startAt); }
@@ -244,7 +249,7 @@ export const guardKernelForRecallMode = (kernel: MemoryKernel, mode: MemoryRecal
       if (!evidence) return result;
       try {
         await appendToolOutcomeEvent(evidence.causalStore, {
-          runId: resolveCausalRunId(), agentId: "mneme-system", principalId: "system:mneme", causeEventIds: [], tool,
+          runId: evidence.causalStore.runId(), agentId: "mneme-system", principalId: "system:mneme", causeEventIds: [], tool,
           decision: "malformed_request", argumentHash: UNTRUSTED_ARGUMENT_SHA256, requestHash: UNTRUSTED_REQUEST_SHA256
         });
       } catch { return unavailableUntrustedToolCall(tool, startAt); }
@@ -261,7 +266,7 @@ export const guardKernelForRecallMode = (kernel: MemoryKernel, mode: MemoryRecal
     try {
       if (verifiedCall.envelope.transport === "mcp") {
         await appendToolRequestEvent(evidence.causalStore, {
-          runId: resolveCausalRunId(),
+          runId: evidence.causalStore.runId(),
           agentId: verifiedCall.envelope.principal.agentId,
           principalId: `agent:${verifiedCall.envelope.principal.agentId}`,
           eventId: verifiedCall.envelope.wake_id,
@@ -272,7 +277,7 @@ export const guardKernelForRecallMode = (kernel: MemoryKernel, mode: MemoryRecal
         });
       }
       await appendToolOutcomeEvent(evidence.causalStore, {
-        runId: resolveCausalRunId(), agentId: verifiedCall.envelope.principal.agentId, principalId: `agent:${verifiedCall.envelope.principal.agentId}`,
+        runId: evidence.causalStore.runId(), agentId: verifiedCall.envelope.principal.agentId, principalId: `agent:${verifiedCall.envelope.principal.agentId}`,
         causeEventIds: [verifiedCall.envelope.wake_id], tool, decision: "deny", argumentHash: hashArgumentsForEvidence(verifiedCall.arguments), requestHash: sha256Hex(verifiedCall.request_id),
         authorityHash: sha256Hex(verifiedCall.envelope.authority ?? "")
       });
