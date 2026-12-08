@@ -52,10 +52,12 @@
     "build": "rm -rf dist && tsc --project tsconfig.build.json && chmod +x dist/cli/index.js",
     "clean": "rm -rf dist",
     "prepack": "npm run build",
-    "prepublishOnly": "npm run typecheck && npm test",
-    "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project .github/scripts/ci/tsconfig.json",
+    "prepublishOnly": "npm run check",
+    "typecheck": "tsc --project tsconfig.json --noEmit && tsc --project tsconfig.core.json && tsc --project .github/scripts/ci/tsconfig.json",
     "test": "node --conditions=mneme-source --import tsx --test \"src/**/*.test.ts\"",
-    "emit-causal-fixture": "node --conditions=mneme-source --import tsx scripts/emit-causal-fixture.ts"
+    "emit-causal-fixture": "node --conditions=mneme-source --import tsx scripts/emit-causal-fixture.ts",
+    "check:deps": "depcruise --config .dependency-cruiser.cjs src",
+    "check": "npm run check:deps && npm run typecheck && npm test"
   },
   "engines": {
     "node": ">=22.19.0"

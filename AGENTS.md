@@ -17,6 +17,8 @@ Pi, OpenClaw, PicoClaw, and other runtime-specific adapters.
 - `src/runtime/` prepares turns and records turn results.
 - `src/mcp/` exposes Mneme through Model Context Protocol.
 - `src/cli/` contains the `mneme` binary.
+- `src/platform/` holds the helpers and per-platform leaves under the core.
+- `src/core.ts` is the browser-safe entry: contract, identity, policy and recall.
 
 ## Rules
 
@@ -24,3 +26,17 @@ Pi, OpenClaw, PicoClaw, and other runtime-specific adapters.
 - Treat JSONL as the source of truth; indexes must remain rebuildable.
 - MCP tools must delegate to the same kernel used by in-process integrations.
 - Do not write secrets into memory events or package fixtures.
+- Nothing reachable from `src/core.ts` may use Node: no `node:*`, no `process`
+  or `Buffer`. Hashing is `#hash`, proxy detection is `#proxy`.
+- Import another folder only through its barrel: `index.ts` (everything),
+  `core.ts` (browser-safe part) or `internal.ts` (siblings only, not public).
+  Core code never imports an `index.ts` that reaches Node.
+- No circular imports.
+
+## Checks
+
+`npm run check` runs the dependency rules (`npm run check:deps`), the type
+checks (including the core without Node types) and the tests. Tests resolve `#`
+imports to sources through the `mneme-source` condition, so run a single file
+with `node --conditions=mneme-source --import tsx --test <file>`; without it the
+imports resolve to `dist/`.

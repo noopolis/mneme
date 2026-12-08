@@ -47,6 +47,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check dependency rules
+        run: npm run check:deps
+
       - name: Typecheck
         run: npm run typecheck
 
