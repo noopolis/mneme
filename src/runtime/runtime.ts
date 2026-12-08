@@ -1,3 +1,4 @@
+import { sha256Hex } from "../platform/crypto.js";
 import { buildWakePacketText } from "../recall/recall.js";
 import { JsonlMemoryStore } from "../store/store.js";
 import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
@@ -6,7 +7,6 @@ import { appendMemoryRecalledEvent, appendMemoryWrittenEvent, CausalEventStore }
 import { memoryScopeId } from "../identity/ids.js";
 import { readMemoryContext, resolveScopePlan } from "../identity/scope.js";
 import { createMemoryKernel } from "../kernel/kernel.js";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import { createEphemeralMemoryAuthority, createMemoryAuthorityHandoff, type MemoryAuthorityConfig } from "../policy/authority.js";
 import { memoryStreamId, resolveCausalRunId } from "../contract/causal.js";
@@ -59,7 +59,7 @@ export interface JsonlMemoryRuntimeConfig extends MemoryClockOptions {
 }
 
 export const memoryAuthorityRuntimeId = (runtimeHomePath: string): string =>
-  `runtime:${createHash("sha256").update(path.resolve(runtimeHomePath)).digest("hex")}`;
+  `runtime:${sha256Hex(path.resolve(runtimeHomePath))}`;
 
 export class JsonlMemoryRuntime implements MemoryRuntime {
   public readonly clock: MemoryClock;

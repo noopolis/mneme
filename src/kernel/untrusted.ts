@@ -1,13 +1,9 @@
-import { createHash } from "node:crypto";
+import { sha256Hex } from "../platform/crypto.js";
 
 import type { MemoryToolName, MemoryToolResult } from "../contract/types.js";
 
-export const UNTRUSTED_ARGUMENT_SHA256 = createHash("sha256")
-  .update("mneme.untrusted-tool-call.argument.v1\0")
-  .digest("hex");
-export const UNTRUSTED_REQUEST_SHA256 = createHash("sha256")
-  .update("mneme.untrusted-tool-call.request.v1\0")
-  .digest("hex");
+export const UNTRUSTED_ARGUMENT_SHA256 = sha256Hex("mneme.untrusted-tool-call.argument.v1\0");
+export const UNTRUSTED_REQUEST_SHA256 = sha256Hex("mneme.untrusted-tool-call.request.v1\0");
 
 const UNTRUSTED_REQUEST_ID = "mneme:uncorrelated-invalid-request";
 const UNTRUSTED_PRINCIPAL = Object.freeze({ agentId: "mneme-system", scope: "global" as const });

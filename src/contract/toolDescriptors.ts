@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUuid } from "../platform/crypto.js";
 import { MEMORY_TOOL_ENVELOPE_TTL_MS, resolveClock, sampleClock, type MemoryClockOptions } from "./clock.js";
 import type {
   MemoryExecutableToolName,
@@ -300,7 +300,7 @@ export const createMemoryToolEnvelope = (
     allowed_scope_aliases: aliases,
     allowed_scopes: finiteAllowedScopes(context),
     transport: context.transport ?? "in_process",
-    nonce: context.nonce ?? `${context.wakeId}:${sampleClock(context.clock)}:${randomUUID()}`,
+    nonce: context.nonce ?? `${context.wakeId}:${sampleClock(context.clock)}:${randomUuid()}`,
     expires_at: context.expiresAt ?? new Date(sampleClock(context.clock) + MEMORY_TOOL_ENVELOPE_TTL_MS).toISOString(),
     capability: context.capability ?? capabilityForMode(mode)
   };
@@ -312,7 +312,7 @@ const createMemoryToolCall = (
   context: MemoryToolExecutionContext
 ): MemoryToolCall => {
   if (!context.authority) throw new Error("memory tool invocation requires a trusted authority handoff");
-  const request_id = `${context.wakeId}:${tool}:${randomUUID()}`;
+  const request_id = `${context.wakeId}:${tool}:${randomUuid()}`;
   const envelope = createMemoryToolEnvelope(context);
   return {
     request_id,

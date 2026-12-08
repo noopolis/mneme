@@ -1,5 +1,5 @@
+import { sha256Hex } from "../platform/crypto.js";
 import { resolveClock } from "../contract/clock.js";
-import { createHash } from "node:crypto";
 import { canonicalScopeKey, memoryScopeId, sanitizePrincipalQualifier } from "../identity/ids.js";
 import { hashCanonicalJson } from "../contract/causal.js";
 import { memoryStreamId, resolveCausalRunId } from "../contract/causal.js";
@@ -132,7 +132,7 @@ export const hashArgumentsForEvidence = (value: unknown): string => {
   try {
     return hashCanonicalJson(value);
   } catch {
-    return createHash("sha256").update("invalid-canonical-arguments").digest("hex");
+    return sha256Hex("invalid-canonical-arguments");
   }
 };
 
@@ -259,7 +259,7 @@ export const denyWriteScope = async (
     causeEventIds: [call.envelope.wake_id],
     payload: {
       tool,
-      requested_scope_sha256: createHash("sha256").update(scope).digest("hex"),
+      requested_scope_sha256: sha256Hex(scope),
       reason_code: "scope-not-authorized"
     }
   });

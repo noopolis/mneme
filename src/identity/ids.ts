@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUuid, sha256Hex } from "../platform/crypto.js";
 
 import type {
   MemoryEvent,
@@ -21,11 +21,11 @@ export const pairScopeId = (left: string, right: string): string => {
   return `${sorted[0]}::${sorted[1]}`;
 };
 
-export const makeEventId = (): string => `evt_${randomUUID()}`;
+export const makeEventId = (): string => `evt_${randomUuid()}`;
 
 export const makeChecksum = (event: MemoryEventInput | MemoryEvent): string => {
   const content = JSON.stringify(event);
-  return createHash("sha256").update(content).digest("hex");
+  return sha256Hex(content);
 };
 
 export const memoryScopeId = (principal: MemoryPrincipalRef): string =>

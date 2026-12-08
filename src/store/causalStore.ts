@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomUuid } from "../platform/crypto.js";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { resolveClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
@@ -256,7 +256,7 @@ export class CausalEventStore {
       await mkdir(this.dirPath, { recursive: true });
       assertSecretFreeMnemeEvidence(durableInput.payload);
       const seq = await this.nextSeq(durableInput.runId, durableInput.streamId);
-      const eventId = durableInput.eventId ?? mnemeCausalEventId(randomUUID());
+      const eventId = durableInput.eventId ?? mnemeCausalEventId(randomUuid());
       const state = this.state();
       if (state.eventsById.has(eventId)) throw new Error("duplicate causal event id");
       const event: CausalEvent<TPayload> = {

@@ -1,5 +1,5 @@
+import { sha256Hex } from "../platform/crypto.js";
 import * as z from "zod/v4";
-import { createHash } from "node:crypto";
 import { canonicalJsonBytes, canonicalJsonStringify, parseCanonicalJson, parseCanonicalJsonBytes } from "./canonicalJson.js";
 
 export { canonicalJsonBytes, canonicalJsonStringify, parseCanonicalJson, parseCanonicalJsonBytes } from "./canonicalJson.js";
@@ -157,10 +157,10 @@ export const parseCausalEvent = (value: unknown): CausalEvent => {
 };
 
 export const hashCausalEvent = (event: CausalEvent): string =>
-  createHash("sha256").update(canonicalJsonBytes(parseCausalEvent(event))).digest("hex");
+  sha256Hex(canonicalJsonBytes(parseCausalEvent(event)));
 
 export const hashCanonicalJson = (value: unknown): string =>
-  createHash("sha256").update(canonicalJsonBytes(value)).digest("hex");
+  sha256Hex(canonicalJsonBytes(value));
 
 export const CAUSAL_STREAM_FINAL_VERSION = "noopolis.causal-stream-final.v1" as const;
 export interface CausalStreamFinal {

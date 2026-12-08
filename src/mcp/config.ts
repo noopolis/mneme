@@ -1,5 +1,5 @@
+import { randomUuid } from "../platform/crypto.js";
 import { memoryScopeId } from "../identity/ids.js";
-import { randomUUID } from "node:crypto";
 import { createOffsetClock, MEMORY_TOOL_ENVELOPE_TTL_MS, resolveClock, wallClock, type MemoryClock, type MemoryClockOptions } from "../contract/clock.js";
 import type {
   MemoryPrincipalRef,
@@ -116,7 +116,7 @@ export const createMcpToolContext = (
   toolName: string
 ): MemoryToolExecutionContext => {
   const now = config.clock();
-  const requestId = randomUUID();
+  const requestId = randomUuid();
   return {
     mode: config.mode,
     // Do not turn the legacy wall-clock fallback into an explicit injection.
