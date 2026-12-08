@@ -1,4 +1,4 @@
-import { selectDirtyScopes, type MemoryStore } from "../store/index.js";
+import { selectDirtyScopes, type MemoryStore } from "../store/core.js";
 import {
   type DirtyScope,
   type MemoryEvent,

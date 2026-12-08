@@ -23,7 +23,7 @@ import {
   type MemorySensitivity
 } from "../contract/index.js";
 import { canonicalScopeKey, memoryScopeId, sanitizePrincipalQualifier } from "../identity/index.js";
-import type { CausalEventStore, JsonlMemoryStore } from "../store/index.js";
+import type { CausalEventStore, PortJsonlMemoryStore as JsonlMemoryStore } from "../store/core.js";
 
 export interface CandidateHandle {
   decision: MemoryDecision;

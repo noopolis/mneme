@@ -12,13 +12,13 @@ Pi, OpenClaw, PicoClaw, and other runtime-specific adapters.
 - `src/identity/` defines principal and scope helpers.
 - `src/policy/` decides access and redaction.
 - `src/recall/` ranks memory candidates and renders wake packets.
-- `src/store/` contains JSONL storage and SQLite indexing.
+- `src/store/` contains JSONL storage and SQLite indexing. `LedgerBackend` and `MemoryIndex` are the storage ports. Node fs and SQLite sit behind them. `src/browser/` adds OPFS and IndexedDB.
 - `src/kernel/` executes memory tools against storage and policy.
 - `src/runtime/` prepares turns and records turn results.
 - `src/mcp/` exposes Mneme through Model Context Protocol.
 - `src/cli/` contains the `mneme` binary.
 - `src/platform/` holds the helpers and per-platform leaves under the core.
-- `src/core.ts` is the browser-safe entry: contract, identity, policy and recall.
+- `src/core.ts` is the browser-safe entry: contract, identity, policy, recall, the storage ports, and the in-memory index. `src/browser/index.ts` is the browser entry.
 
 ## Rules
 

@@ -1,6 +1,6 @@
+import "#node-ledger";
 import { randomUuid } from "../platform/index.js";
-import { appendFile, mkdir, readFile } from "node:fs/promises";
-import path from "node:path";
+import { ledgerFromHome, type LedgerBackend } from "./ledger.js";
 import {
   resolveClock,
   type MemoryClock,
@@ -131,15 +131,16 @@ export const appendToolOutcomeEvent = (
  */
 export class CausalEventStore {
   public readonly clock: MemoryClock;
-  private static queues = new Map<string, Promise<void>>();
   private static states = new Map<string, CausalStoreState>();
+  private readonly backend: LedgerBackend;
+  private readonly name: string;
   private readonly causalPath: string;
-  private readonly dirPath: string;
 
-  constructor(runtimeHomePath: string, { clock }: MemoryClockOptions = {}) {
-    this.clock = resolveClock(clock);
-    this.dirPath = path.join(runtimeHomePath, "memory");
-    this.causalPath = path.join(this.dirPath, "causal.jsonl");
+  constructor(runtimeHomePathOrLedger: string | LedgerBackend, options: MemoryClockOptions & { ledgerName?: string } = {}) {
+    this.clock = resolveClock(options.clock);
+    this.backend = typeof runtimeHomePathOrLedger === "string" ? ledgerFromHome(runtimeHomePathOrLedger) : runtimeHomePathOrLedger;
+    this.name = options.ledgerName ?? "memory/causal.jsonl";
+    this.causalPath = this.backend.key(this.name);
   }
 
   private streamKey(runId: string, streamId: string): string {
@@ -155,26 +156,8 @@ export class CausalEventStore {
     return state;
   }
 
-  private async withQueue<T>(work: () => Promise<T>): Promise<T> {
-    const previous = CausalEventStore.queues.get(this.causalPath) ?? Promise.resolve();
-    let release!: () => void;
-    const current = new Promise<void>((resolve) => { release = resolve; });
-    const queued = previous.then(() => current);
-    CausalEventStore.queues.set(this.causalPath, queued);
-    await previous;
-    try { return await work(); } finally {
-      release();
-      if (CausalEventStore.queues.get(this.causalPath) === queued) CausalEventStore.queues.delete(this.causalPath);
-    }
-  }
-
-  private async readPayload(): Promise<string> {
-    try {
-      return await readFile(this.causalPath, "utf8");
-    } catch (error) {
-      if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return "";
-      throw error;
-    }
+  private async withQueue<T>(work: (read: () => Promise<string>, append: (text: string) => Promise<void>) => Promise<T>): Promise<T> {
+    return this.backend.withLock(this.name, (file) => work(() => file.readText(), (text) => file.appendLines(text)));
   }
 
   private parseSnapshot(payload: string): CausalLedgerSnapshot {
@@ -224,9 +207,9 @@ export class CausalEventStore {
     state.initialized = true;
   }
 
-  private async loadDurableSnapshot(): Promise<CausalLedgerSnapshot> {
+  private async loadDurableSnapshot(read: () => Promise<string>): Promise<CausalLedgerSnapshot> {
     try {
-      const snapshot = this.parseSnapshot(await this.readPayload());
+      const snapshot = this.parseSnapshot(await read());
       this.applySnapshot(snapshot);
       return snapshot;
     } catch (error) {
@@ -235,12 +218,12 @@ export class CausalEventStore {
     }
   }
 
-  private async ensureInitialized(): Promise<void> {
-    if (!this.state().initialized) await this.loadDurableSnapshot();
+  private async ensureInitialized(read: () => Promise<string>): Promise<void> {
+    if (!this.state().initialized) await this.loadDurableSnapshot(read);
   }
 
-  private async nextSeq(runId: string, streamId: string): Promise<number> {
-    await this.ensureInitialized();
+  private async nextSeq(runId: string, streamId: string, read: () => Promise<string>): Promise<number> {
+    await this.ensureInitialized(read);
     const key = this.streamKey(runId, streamId);
     const state = this.state();
     if (state.finals.has(key)) throw new Error("causal stream is finalized");
@@ -252,10 +235,9 @@ export class CausalEventStore {
   ): Promise<CausalEvent<TPayload>> {
     // Detach caller-owned arrays/payloads before queueing behind any await.
     const durableInput = parseCanonicalJson(canonicalJsonStringify(input)) as unknown as CausalAppendInput<TPayload>;
-    return this.withQueue(async () => {
-      await mkdir(this.dirPath, { recursive: true });
+    return this.withQueue(async (read, append) => {
       assertSecretFreeMnemeEvidence(durableInput.payload);
-      const seq = await this.nextSeq(durableInput.runId, durableInput.streamId);
+      const seq = await this.nextSeq(durableInput.runId, durableInput.streamId, read);
       const eventId = durableInput.eventId ?? mnemeCausalEventId(randomUuid());
       const state = this.state();
       if (state.eventsById.has(eventId)) throw new Error("duplicate causal event id");
@@ -268,7 +250,7 @@ export class CausalEventStore {
       };
       const validated = freezeEvidence(parseMnemeCausalEvent(event));
       assertMnemeParentReferences(validated, state.eventsById);
-      await appendFile(this.causalPath, `${canonicalJsonStringify(validated)}\n`, { encoding: "utf8" });
+      await append(`${canonicalJsonStringify(validated)}\n`);
       state.seqByStream.set(this.streamKey(durableInput.runId, durableInput.streamId), seq);
       state.eventsById.set(eventId, validated);
       return validated as CausalEvent<TPayload>;
@@ -276,29 +258,28 @@ export class CausalEventStore {
   }
 
   async read(): Promise<CausalEvent[]> {
-    return this.withQueue(async () => (await this.loadDurableSnapshot()).events);
+    return this.withQueue(async (read) => (await this.loadDurableSnapshot(read)).events);
   }
 
   /** Seals one durable stream; an exact retry is a successful no-op. */
   async finalizeStream(runId: string, streamId: string): Promise<void> {
-    await this.withQueue(async () => {
-      const snapshot = await this.loadDurableSnapshot();
+    await this.withQueue(async (read, append) => {
+      const snapshot = await this.loadDurableSnapshot(read);
       const key = this.streamKey(runId, streamId);
       const state = this.state();
       if (snapshot.finals.has(key)) return;
-      await mkdir(this.dirPath, { recursive: true });
       const final = { version: "noopolis.causal-stream-final.v1" as const, run_id: runId, emitter: { system: MNEME_CAUSAL_SYSTEM, stream_id: streamId }, final_seq: snapshot.seqByStream.get(key) ?? 0 };
-      await appendFile(this.causalPath, `${canonicalJsonStringify(final)}\n`, { encoding: "utf8" });
+      await append(`${canonicalJsonStringify(final)}\n`);
       state.finals.set(key, final.final_seq);
     });
   }
 
   /** Emits a B41 complete stream: canonical events then exactly one final LF. */
   async exportStream(runId: string, streamId: string): Promise<Uint8Array> {
-    return this.withQueue(async () => {
+    return this.withQueue(async (read) => {
       // One read produces both the validated events and the final used below;
       // there is no validate-then-reread substitution window.
-      const snapshot = await this.loadDurableSnapshot();
+      const snapshot = await this.loadDurableSnapshot(read);
       const events = snapshot.events.filter((event) => event.run_id === runId && event.emitter.stream_id === streamId)
         .sort((left, right) => left.emitter.seq - right.emitter.seq);
       const finalSeq = snapshot.finals.get(this.streamKey(runId, streamId));

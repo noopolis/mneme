@@ -15,7 +15,7 @@ import {
 } from "../contract/index.js";
 import { memoryPolicy } from "../policy/core.js";
 import { runRecall } from "../recall/index.js";
-import { JsonlMemoryStore, projectLifecycle } from "../store/index.js";
+import { projectLifecycle, type PortJsonlMemoryStore as JsonlMemoryStore } from "../store/core.js";
 import { isTurnAuditEvent, TURN_AUDIT_TAG } from "./turnAudit.js";
 
 export interface MemoryRecallEntry {

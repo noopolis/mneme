@@ -1,8 +1,7 @@
 import { hmacSha256Hex, sha256Hex } from "#hash";
 import { isProxy } from "#proxy";
 import { constantTimeEqual, randomBase64Url, utf8ByteLength } from "../platform/index.js";
-import { appendFile, mkdir, open, readFile } from "node:fs/promises";
-import path from "node:path";
+import { ledgerFromHome, type LedgerBackend } from "../store/core.js";
 import {
   resolveClock,
   type MemoryClock,
@@ -232,31 +231,15 @@ const parseAuthorityReceipt = (line: string): AuthorityReceipt => {
  * independently re-opened guards in this Node process. */
 export class MemoryAuthorityGuard {
   private readonly clock: MemoryClock;
-  private static queues = new Map<string, Promise<void>>();
-  private readonly receiptPath: string;
-  private readonly receiptDir: string;
-  private readonly dirPath: string;
+  private readonly backend: LedgerBackend;
+  private readonly receiptName = "memory/authority-receipts.jsonl";
+  private readonly markerPrefix = "memory/authority-receipts";
   private readonly config?: MemoryAuthorityConfig;
 
-  constructor(runtimeHomePath: string, config?: MemoryAuthorityConfig, { clock }: MemoryClockOptions = {}) {
+  constructor(runtimeHomePathOrLedger: string | LedgerBackend, config?: MemoryAuthorityConfig, { clock }: MemoryClockOptions = {}) {
     this.clock = resolveClock(clock);
-    this.dirPath = path.join(runtimeHomePath, "memory");
-    this.receiptPath = path.join(this.dirPath, "authority-receipts.jsonl");
-    this.receiptDir = path.join(this.dirPath, "authority-receipts");
+    this.backend = typeof runtimeHomePathOrLedger === "string" ? ledgerFromHome(runtimeHomePathOrLedger) : runtimeHomePathOrLedger;
     this.config = config ? Object.freeze({ ...config }) : undefined;
-  }
-
-  private async withLock<T>(work: () => Promise<T>): Promise<T> {
-    const prior = MemoryAuthorityGuard.queues.get(this.receiptPath) ?? Promise.resolve();
-    let release!: () => void;
-    const current = new Promise<void>((resolve) => { release = resolve; });
-    const queued = prior.then(() => current);
-    MemoryAuthorityGuard.queues.set(this.receiptPath, queued);
-    await prior;
-    try { return await work(); } finally {
-      release();
-      if (MemoryAuthorityGuard.queues.get(this.receiptPath) === queued) MemoryAuthorityGuard.queues.delete(this.receiptPath);
-    }
   }
 
   async consume(call: MemoryToolCall, now = this.clock()): Promise<MemoryToolCall> {
@@ -280,34 +263,27 @@ export class MemoryAuthorityGuard {
     const authorityHash = hash(authority);
     const nonceHash = hash(`${envelope.principal.agentId}\u0000${envelope.thread_id}\u0000${envelope.nonce}`);
     const requestHash = hash(snapshot.request_id);
-    await this.withLock(async () => {
-      await mkdir(this.dirPath, { recursive: true });
-      await mkdir(this.receiptDir, { recursive: true });
+    await this.backend.withLock(this.receiptName, async (file) => {
       let receipts: AuthorityReceipt[] = [];
-      try {
-        const text = await readFile(this.receiptPath, "utf8");
-        if (text && !text.endsWith("\n")) throw new Error("invalid authority receipt ledger");
-        receipts = text ? text.slice(0, -1).split("\n").map(parseAuthorityReceipt) : [];
-      } catch (error) {
-        if (!(error && typeof error === "object" && "code" in error && error.code === "ENOENT")) throw error;
-      }
+      const text = await file.readText();
+      if (text && !text.endsWith("\n")) throw new Error("invalid authority receipt ledger");
+      receipts = text ? text.slice(0, -1).split("\n").map(parseAuthorityReceipt) : [];
       if (receipts.some((receipt) => receipt.authority_hash === authorityHash || receipt.nonce_hash === nonceHash || receipt.request_hash === requestHash)) {
         throw new Error("replayed authority envelope");
       }
       const receipt: AuthorityReceipt = { version: "mneme.authority-receipt.v1", authority_hash: authorityHash, nonce_hash: nonceHash, request_hash: requestHash, consumed_at: new Date(this.clock()).toISOString() };
-      // `wx` is the cross-process reservation: a second runtime can never
-      // pass the read-then-append window. A partial reservation is safe — it
-      // burns the authority rather than permitting a duplicate execution.
+      // Exclusive markers are the cross-process reservation: a second runtime
+      // can never pass the read-then-append window. A partial reservation is
+      // safe: it burns the authority rather than permitting a duplicate execution.
       try {
         for (const key of [`authority-${authorityHash}`, `nonce-${nonceHash}`, `request-${requestHash}`]) {
-          const marker = await open(path.join(this.receiptDir, key), "wx");
-          await marker.close();
+          await this.backend.createExclusive(`${this.markerPrefix}/${key}`);
         }
       } catch (error) {
         if (error && typeof error === "object" && "code" in error && error.code === "EEXIST") throw new Error("replayed authority envelope");
         throw error;
       }
-      await appendFile(this.receiptPath, `${canonicalJsonStringify(receipt)}\n`, "utf8");
+      await file.appendLines(`${canonicalJsonStringify(receipt)}\n`);
     });
     return snapshot;
   }

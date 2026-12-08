@@ -62,7 +62,8 @@ test("src/core.ts bundles for the browser and runs without Node", async () => {
   );
   for (const covered of [
     "src/contract/causal.ts", "src/identity/ids.ts", "src/policy/policy.ts", "src/recall/recall.ts",
-    "src/platform/hash.browser.ts", "src/platform/proxy.browser.ts"
+    "src/platform/hash.browser.ts", "src/platform/proxy.browser.ts",
+    "src/store/ledger.ts", "src/store/memoryIndex.ts", "src/policy/authority.ts"
   ]) {
     assert.ok(inputs.includes(covered), `${covered} is not in the browser bundle`);
   }

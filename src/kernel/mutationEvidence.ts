@@ -4,7 +4,7 @@ import {
   type MemoryPrincipalRef,
   type MemoryToolCall
 } from "../contract/index.js";
-import { appendMemoryWrittenEvent, type CausalEventStore } from "../store/index.js";
+import { appendMemoryWrittenEvent, type CausalEventStore } from "../store/core.js";
 import { appendMemoryForgottenEvidence, appendMemoryPromotedEvidence, appendMemorySummaryEvidence } from "../store/internal.js";
 import { sanitizePrincipal } from "./support.js";
 

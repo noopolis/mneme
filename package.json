@@ -17,6 +17,14 @@
     "./mcp": {
       "types": "./dist/mcp/index.d.ts",
       "import": "./dist/mcp/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "import": "./dist/browser/index.js"
     }
   },
   "imports": {
@@ -35,6 +43,14 @@
       },
       "browser": "./dist/platform/proxy.browser.js",
       "default": "./dist/platform/proxy.node.js"
+    },
+    "#node-ledger": {
+      "mneme-source": {
+        "browser": "./src/platform/nodeLedger.stub.ts",
+        "default": "./src/store/node/fsLedger.ts"
+      },
+      "browser": "./dist/platform/nodeLedger.stub.js",
+      "default": "./dist/store/node/fsLedger.js"
     }
   },
   "files": [
@@ -72,6 +88,7 @@
     "@types/node": "^24.12.4",
     "dependency-cruiser": "18.9.0",
     "esbuild": "0.28.2",
+    "playwright-core": "^1.57.0",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   }

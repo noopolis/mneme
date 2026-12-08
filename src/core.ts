@@ -6,3 +6,5 @@ export * from "./contract/index.js";
 export * from "./identity/index.js";
 export * from "./policy/core.js";
 export * from "./recall/index.js";
+export * from "./store/core.js";
+export * from "./kernel/core.js";

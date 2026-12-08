@@ -13,9 +13,9 @@ import {
   type MemoryToolResult
 } from "../contract/index.js";
 import { clampTokenBudget } from "./support.js";
-import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/index.js";
-import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/index.js";
-import { hashArgumentsForEvidence } from "../kernel/index.js";
+import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/core.js";
+import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/core.js";
+import { hashArgumentsForEvidence } from "../kernel/core.js";
 import {
   malformedUntrustedToolCall,
   unavailableUntrustedToolCall,

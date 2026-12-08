@@ -12,4 +12,5 @@ The lowest layer: what the browser-safe core needs from its host.
 
 Never import a `*.node.ts` or `*.browser.ts` file by relative path outside
 tests; use the `#` import. A new leaf needs its `package.json` `imports` entry
-with `mneme-source`, `browser` and `default`, in that order.
+with `mneme-source`, `browser` and `default`, in that order. `#node-ledger`
+is the exception that binds the Node fs ledger, and a stub in the browser.

@@ -55,8 +55,17 @@ test("every # import maps sources and dist to the same files", async () => {
   const manifest = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")) as {
     imports: Record<string, Sides & { "mneme-source": Sides }>;
   };
-  assert.deepEqual(Object.keys(manifest.imports).sort(), ["#hash", "#proxy"]);
+  assert.deepEqual(Object.keys(manifest.imports).sort(), ["#hash", "#node-ledger", "#proxy"]);
+  const ledger = manifest.imports["#node-ledger"]!;
+  assert.deepEqual(Object.keys(ledger), ["mneme-source", "browser", "default"]);
+  assert.deepEqual(ledger["mneme-source"], {
+    browser: "./src/platform/nodeLedger.stub.ts",
+    default: "./src/store/node/fsLedger.ts"
+  });
+  assert.equal(ledger.browser, "./dist/platform/nodeLedger.stub.js");
+  assert.equal(ledger.default, "./dist/store/node/fsLedger.js");
   for (const [name, mapping] of Object.entries(manifest.imports)) {
+    if (name === "#node-ledger") continue;
     const leaf = name.slice(1);
     // Condition order decides resolution: `default` must come last.
     assert.deepEqual(Object.keys(mapping), ["mneme-source", "browser", "default"]);
