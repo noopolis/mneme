@@ -52,8 +52,9 @@ test("OPFS and IndexedDB pass ledger conformance and round-trip a CLI events.jso
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("no port");
-    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
     try {
+      browser = await chromium.launch({ executablePath: chrome, headless: true });
       const page = await browser.newPage();
       await page.goto(`http://127.0.0.1:${address.port}/`);
       await page.addScriptTag({ content: script });
@@ -73,7 +74,8 @@ test("OPFS and IndexedDB pass ledger conformance and round-trip a CLI events.jso
         "continued in the browser"
       ]);
     } finally {
-      await browser.close();
+      // Close the server even when Chrome fails to launch, or the open socket keeps the test process alive.
+      await browser?.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   } finally {
