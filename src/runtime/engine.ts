@@ -15,7 +15,6 @@ import {
   type MemoryClock,
   type MemoryClockOptions,
   memoryStreamId,
-  resolveCausalRunId,
   type MemoryEvent,
   type MemoryEventInput,
   type MemoryKernel,
@@ -69,6 +68,9 @@ export interface JsonlMemoryRuntimeConfig extends MemoryClockOptions {
   recallMode?: MemoryRecallMode;
   /** Trusted deployment adapter may supply a stable verifier across restarts. */
   authority?: MemoryAuthorityConfig;
+  /** Run id stamped into causal events. Browsers pass it here; Node may
+   * omit it and fall back to the NOOPOLIS_RUN_ID env var. */
+  runId?: string;
 }
 
 export class JsonlMemoryRuntime implements MemoryRuntime {
@@ -90,7 +92,7 @@ export class JsonlMemoryRuntime implements MemoryRuntime {
     if (!options.namespace) throw new Error("memory runtime needs a namespace");
     this.store = new PortJsonlMemoryStore(typeof home === "string" ? ledgerFromHome(home) : home, "memory/events.jsonl", { clock: this.clock });
     this.index = options.index ?? options.openIndex?.() ?? createInMemoryIndex();
-    this.causalStore = new CausalEventStore(home, { clock: this.clock });
+    this.causalStore = new CausalEventStore(home, { clock: this.clock, ...(options.runId !== undefined ? { runId: options.runId } : {}) });
     this.embeddingProvider = options.embeddingProvider;
     this.source = options.source ?? defaultSource(options.agentId);
     this.defaultTokenBudget = clampTokenBudget(options.tokenBudget);
@@ -197,11 +199,11 @@ export class JsonlMemoryRuntime implements MemoryRuntime {
     // memory (see src/contract/causal.ts, specs/CAUSAL.md). cause_event_ids
     // point at the wake request that triggered this recall; principal_id is
     // this runtime's own authenticated agent identity, never model output;
-    // run_id comes from NOOPOLIS_RUN_ID, never model output. In "off" mode
+    // run_id comes from the runtime's runId option or NOOPOLIS_RUN_ID, never model output. In "off" mode
     // recall.selected is always empty, so this loop never runs; in
     // "shuffled" mode it stamps the decoys actually injected, never the
     // excluded on-mode selection.
-    const causalRunId = resolveCausalRunId();
+    const causalRunId = this.causalStore.runId();
     // Collected in `recall.selected` order so callers that need to chain
     // `cause_event_ids` to these specific memory.recalled events (e.g.
     // @noopolis/daimon's stampTurnInputSubmitted) can zip them against
@@ -303,7 +305,7 @@ export class JsonlMemoryRuntime implements MemoryRuntime {
     if (!/^(simfile|moltnet|mneme|daimon):.+$/u.test(record.request.eventId)) {
       throw new Error("memory turn requires a causal request event id");
     }
-    const causalRunId = resolveCausalRunId();
+    const causalRunId = this.causalStore.runId();
     const scope = memoryScopeId(record.principal);
     const parentEventIds = (await this.store.read({
       principalAgentId: record.principal.agentId,

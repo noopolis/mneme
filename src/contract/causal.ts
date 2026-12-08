@@ -246,11 +246,16 @@ export const NOOPOLIS_RUN_ID_ENV = "NOOPOLIS_RUN_ID";
 
 /**
  * Resolves the shared run id every Noopolis authority stamps into its
- * causal events. Sourced from the `NOOPOLIS_RUN_ID` environment variable
- * (injected into every container by the root compiler), never from model
- * output. A causal event cannot be emitted without an explicit run id.
+ * causal events, never from model output. A trusted caller may pass it
+ * explicitly (browsers have no environment); otherwise it comes from the
+ * `NOOPOLIS_RUN_ID` environment variable, which the root compiler injects
+ * into every container. A causal event cannot be emitted without one.
  */
-export const resolveCausalRunId = (env: Environment = processEnv()): string => {
+export const resolveCausalRunId = (env: Environment = processEnv(), explicit?: string): string => {
+  if (explicit !== undefined) {
+    if (typeof explicit !== "string" || explicit.trim().length === 0) throw new Error("causal run id must be a non-blank string");
+    return explicit.trim();
+  }
   const value = env[NOOPOLIS_RUN_ID_ENV];
   if (typeof value !== "string" || value.trim().length === 0) {
     throw new Error(`${NOOPOLIS_RUN_ID_ENV} must be set to a non-blank value`);

@@ -19,6 +19,7 @@ import {
   assertSecretFreeMnemeEvidence,
   parseCompleteMnemeCausalStream,
   parseMnemeCausalEvent,
+  resolveCausalRunId,
   type CausalEvent,
   type MemoryRecalledCausalEvent,
   type MemoryRecalledPayload,
@@ -135,12 +136,20 @@ export class CausalEventStore {
   private readonly backend: LedgerBackend;
   private readonly name: string;
   private readonly causalPath: string;
+  private readonly explicitRunId?: string;
 
-  constructor(runtimeHomePathOrLedger: string | LedgerBackend, options: MemoryClockOptions & { ledgerName?: string } = {}) {
+  /** `runId` pins the run id this store's writers stamp; without it they read `NOOPOLIS_RUN_ID` per event. */
+  constructor(runtimeHomePathOrLedger: string | LedgerBackend, options: MemoryClockOptions & { ledgerName?: string; runId?: string } = {}) {
     this.clock = resolveClock(options.clock);
+    if (options.runId !== undefined) this.explicitRunId = resolveCausalRunId({}, options.runId);
     this.backend = typeof runtimeHomePathOrLedger === "string" ? ledgerFromHome(runtimeHomePathOrLedger) : runtimeHomePathOrLedger;
     this.name = options.ledgerName ?? "memory/causal.jsonl";
     this.causalPath = this.backend.key(this.name);
+  }
+
+  /** The run id to stamp: the explicit option first, `NOOPOLIS_RUN_ID` as the Node fallback. */
+  runId(): string {
+    return this.explicitRunId ?? resolveCausalRunId();
   }
 
   private streamKey(runId: string, streamId: string): string {

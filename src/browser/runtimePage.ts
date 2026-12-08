@@ -10,9 +10,9 @@ export const runBrowserRuntime = async (): Promise<{ decision: string; receipt: 
     namespace: "opfs:/browser-bank",
     ledger,
     recallMode: "off",
+    runId: "browser-runtime",
     clock: () => Date.parse("2026-06-01T00:00:00.000Z")
   });
-  (globalThis as { process?: { env: Record<string, string> } }).process = { env: { NOOPOLIS_RUN_ID: "browser-runtime" } };
   const unsigned: Omit<MemoryToolCallEnvelope, "authority"> = {
     version: "mneme.memory.tool.v1",
     mode: "awake",

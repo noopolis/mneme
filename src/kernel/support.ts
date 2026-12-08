@@ -3,7 +3,6 @@ import {
   resolveClock,
   hashCanonicalJson,
   memoryStreamId,
-  resolveCausalRunId,
   type MemoryDecision,
   type MemoryEvent,
   type MemoryEventInput,
@@ -252,7 +251,7 @@ export const denyWriteScope = async (
   } satisfies MemoryEventInput);
 
   await causalStore.append({
-    runId: resolveCausalRunId(),
+    runId: causalStore.runId(),
     streamId: memoryStreamId(principal.agentId),
     type: "memory.write.denied",
     principalId: `agent:${principal.agentId}`,

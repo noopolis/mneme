@@ -13,7 +13,6 @@ import {
   resolveClock,
   type MemoryClock,
   type MemoryClockOptions,
-  resolveCausalRunId,
   type MemoryEventInput,
   type MemoryKernel,
   type MemoryToolCall,
@@ -71,6 +70,8 @@ export interface MemoryKernelConfig extends MemoryClockOptions {
    * in-memory per-stream seq counter and could stamp colliding seqs.
    */
   causalStore?: CausalEventStore;
+  /** Run id for a kernel-minted causal store; ignored when `causalStore` is passed. */
+  runId?: string;
   /** A deployment-owned HMAC verifier. Omission is explicitly fail-closed. */
   authority?: MemoryAuthorityConfig;
 }
@@ -90,7 +91,7 @@ export class JsonlMemoryKernel implements MemoryKernel {
     if (!home) throw new Error("memory kernel needs a ledger or a runtime home");
     this.store = new JsonlMemoryStore(typeof home === "string" ? ledgerFromHome(home) : home, "memory/events.jsonl", { clock: this.clock });
     this.index = config.index ?? config.openIndex?.() ?? createInMemoryIndex();
-    this.causalStore = config.causalStore ?? new CausalEventStore(home, { clock: this.clock });
+    this.causalStore = config.causalStore ?? new CausalEventStore(home, { clock: this.clock, ...(config.runId !== undefined ? { runId: config.runId } : {}) });
     this.source = this.config.source ?? `mneme/${config.namespace ?? config.runtimeHomePath ?? "ledger"}`;
     this.embeddingProvider = config.embeddingProvider;
     this.authority = new MemoryAuthorityGuard(home, config.authority, { clock: this.clock });
@@ -99,7 +100,7 @@ export class JsonlMemoryKernel implements MemoryKernel {
   private async outcome(call: MemoryToolCall, tool: MemoryToolName, decision: MemoryToolResult["decision"], verified: boolean): Promise<void> {
     const principal = verified ? call.envelope.principal.agentId : "mneme-system";
     await appendToolOutcomeEvent(this.causalStore, {
-      runId: resolveCausalRunId(), agentId: principal, principalId: verified ? `agent:${principal}` : "system:mneme",
+      runId: this.causalStore.runId(), agentId: principal, principalId: verified ? `agent:${principal}` : "system:mneme",
       causeEventIds: verified ? [call.envelope.wake_id] : [], tool, decision,
       argumentHash: hashArgumentsForEvidence(call.arguments),
       requestHash: sha256Hex(call.request_id),
@@ -109,7 +110,7 @@ export class JsonlMemoryKernel implements MemoryKernel {
 
   private async untrustedOutcome(tool: MemoryToolName): Promise<void> {
     await appendToolOutcomeEvent(this.causalStore, {
-      runId: resolveCausalRunId(), agentId: "mneme-system", principalId: "system:mneme",
+      runId: this.causalStore.runId(), agentId: "mneme-system", principalId: "system:mneme",
       causeEventIds: [], tool, decision: "malformed_request",
       argumentHash: UNTRUSTED_ARGUMENT_SHA256, requestHash: UNTRUSTED_REQUEST_SHA256
     });
@@ -121,7 +122,7 @@ export class JsonlMemoryKernel implements MemoryKernel {
     if (call.envelope.transport !== "mcp") return;
     const principal = call.envelope.principal.agentId;
     await appendToolRequestEvent(this.causalStore, {
-      runId: resolveCausalRunId(),
+      runId: this.causalStore.runId(),
       agentId: principal,
       principalId: `agent:${principal}`,
       eventId: call.envelope.wake_id,
