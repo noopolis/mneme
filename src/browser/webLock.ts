@@ -12,6 +12,9 @@ const queue = async <T>(key: string, fn: () => Promise<T>): Promise<T> => {
 
 type LockManager = { request<T>(name: string, callback: () => Promise<T>): Promise<T> };
 
+export const webLocksAvailable = (): boolean =>
+  Boolean((globalThis.navigator as { locks?: LockManager } | undefined)?.locks);
+
 /** Web Locks across tabs, plus an in-page queue for the same document. */
 export const withWebLock = <T>(name: string, fn: () => Promise<T>): Promise<T> => {
   const locks = (globalThis.navigator as { locks?: LockManager } | undefined)?.locks;

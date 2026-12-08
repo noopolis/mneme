@@ -66,11 +66,14 @@ export interface MemoryLedgerOptions {
   keyPrefix?: string;
 }
 
+let memoryLedgerSerial = 0;
+
 /** Process-local ledger. Each call is one isolated bank. */
 export const createMemoryLedger = (options: MemoryLedgerOptions = {}): LedgerBackend => {
   const files = new Map<string, string>();
   const tails = new Map<string, Promise<void>>();
   const prefix = options.prefix ? `${options.prefix.replace(/\/$/u, "")}/` : "";
+  const keyPrefix = options.keyPrefix ?? `memory-${memoryLedgerSerial += 1}`;
   const qualify = (name: string): string => `${prefix}${name}`;
 
   const io = (name: string): LedgerFile => ({
@@ -89,7 +92,7 @@ export const createMemoryLedger = (options: MemoryLedgerOptions = {}): LedgerBac
   const locked = <T>(name: string, fn: () => Promise<T>): Promise<T> => queueLock(tails, qualify(name), fn);
 
   return {
-    key: (name: string) => `${options.keyPrefix ?? "memory"}:${qualify(name)}`,
+    key: (name: string) => `${keyPrefix}:${qualify(name)}`,
     readText: (name: string) => locked(name, () => io(qualify(name)).readText()),
     appendLines: (name: string, text: string) => locked(name, () => io(qualify(name)).appendLines(text)),
     truncate: (name: string) => locked(name, () => io(qualify(name)).truncate()),

@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { appendMemoryRecalledEvent, CausalEventStore } from "./causalStore.js";
+import { createMemoryLedger } from "./ledger.js";
 import { canonicalJsonStringify, parseCompleteCausalStream, validateCausalEvent, validateMemoryRecalledCausalEvent } from "../contract/causal.js";
 
 const digest = "a".repeat(64);
@@ -49,6 +50,40 @@ test("recorded_at uses the causal store's injected clock", async () => {
   });
   assert.equal(event.recorded_at, "2000-01-01T00:00:00.000Z");
   assert.equal((await new CausalEventStore(root).read())[0].recorded_at, event.recorded_at);
+});
+
+const causalInput = {
+  runId: "run-1",
+  streamId: "memory:agent-a",
+  type: "memory.tool.request",
+  principalId: "agent:agent-a",
+  causeEventIds: [] as string[],
+  payload: requestPayload()
+};
+
+test("separate in-memory banks do not share a causal seq", async () => {
+  const first = new CausalEventStore(createMemoryLedger());
+  const second = new CausalEventStore(createMemoryLedger());
+  assert.equal((await first.append(causalInput)).emitter.seq, 1);
+  assert.equal((await second.append(causalInput)).emitter.seq, 1);
+});
+
+test("the next causal seq follows the durable ledger, not a stale cache", async () => {
+  const bank = createMemoryLedger();
+  const other = createMemoryLedger();
+  const store = new CausalEventStore(bank, { clock: () => Date.parse("2026-01-01T00:00:00Z") });
+  const writer = new CausalEventStore(other, { clock: () => Date.parse("2026-01-01T00:00:00Z") });
+  await store.append(causalInput);
+  await writer.append(causalInput);
+  await writer.append(causalInput);
+  const durable = await other.readText("memory/causal.jsonl");
+  await bank.withLock("memory/causal.jsonl", async (file) => {
+    await file.truncate();
+    await file.appendLines(durable);
+  });
+  const next = await store.append(causalInput);
+  assert.equal(next.emitter.seq, 3);
+  assert.equal((await store.read()).map((event) => event.emitter.seq).join(","), "1,2,3");
 });
 
 test("append writes a schema-valid causal event with seq 1 for a new stream", async () => {

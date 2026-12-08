@@ -77,10 +77,10 @@ export class InMemoryMemoryIndex implements MemoryIndex {
       if (scoreDelta !== 0) return scoreDelta;
       const created = right.event.createdAt < left.event.createdAt ? -1 : right.event.createdAt > left.event.createdAt ? 1 : 0;
       if (created !== 0) return created;
-      const scopeDelta = left.event.scope.localeCompare(right.event.scope);
+      const scopeDelta = (left.event.scope < right.event.scope ? -1 : left.event.scope > right.event.scope ? 1 : 0);
       if (scopeDelta !== 0) return scopeDelta;
-      const idDelta = left.event.id.localeCompare(right.event.id);
-      return idDelta !== 0 ? idDelta : left.event.checksum.localeCompare(right.event.checksum);
+      const idDelta = (left.event.id < right.event.id ? -1 : left.event.id > right.event.id ? 1 : 0);
+      return idDelta !== 0 ? idDelta : (left.event.checksum < right.event.checksum ? -1 : left.event.checksum > right.event.checksum ? 1 : 0);
     });
 
     const window = page(input);
@@ -109,10 +109,10 @@ export class InMemoryMemoryIndex implements MemoryIndex {
       if (scoreDelta !== 0) return scoreDelta;
       const timeDelta = Date.parse(right.event.createdAt) - Date.parse(left.event.createdAt);
       if (timeDelta !== 0) return timeDelta;
-      const scopeDelta = left.event.scope.localeCompare(right.event.scope);
+      const scopeDelta = (left.event.scope < right.event.scope ? -1 : left.event.scope > right.event.scope ? 1 : 0);
       if (scopeDelta !== 0) return scopeDelta;
-      const idDelta = left.event.id.localeCompare(right.event.id);
-      return idDelta !== 0 ? idDelta : left.event.checksum.localeCompare(right.event.checksum);
+      const idDelta = (left.event.id < right.event.id ? -1 : left.event.id > right.event.id ? 1 : 0);
+      return idDelta !== 0 ? idDelta : (left.event.checksum < right.event.checksum ? -1 : left.event.checksum > right.event.checksum ? 1 : 0);
     }).slice(start, start + effective);
   }
 }

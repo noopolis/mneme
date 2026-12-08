@@ -9,6 +9,9 @@ process.env.NOOPOLIS_RUN_ID = "test-runtime-recall-mode";
 import { hashCanonicalJson } from "../contract/causal.js";
 import { createMemoryAuthorityHandoff } from "../policy/authority.js";
 import { CausalEventStore } from "../store/causalStore.js";
+import { memoryRuntimeId } from "../identity/index.js";
+import { createMemoryLedger } from "../store/ledger.js";
+import { createPortMemoryRuntime } from "./factory.js";
 import { resolveClock, wallClock, type MemoryClock } from "../contract/clock.js";
 import { UNTRUSTED_ARGUMENT_SHA256, UNTRUSTED_REQUEST_SHA256 } from "../kernel/untrusted.js";
 import {
@@ -361,4 +364,55 @@ test("guardKernelForRecallMode keeps mutating tools live in off and shuffled mod
 
     assert.deepEqual(calls, ["register", "summarize", "forget", "promote"]);
   }
+});
+
+test("off mode writes authority receipts on the injected ledger, not the namespace path", async () => {
+  const namespace = "banks/shared-name";
+  const authority = {
+    secret: "shared bank secret",
+    bankId: "agent-a",
+    runtimeId: memoryRuntimeId(namespace)
+  };
+  const unsigned = {
+    version: "mneme.memory.tool.v1" as const,
+    mode: "awake" as const,
+    wake_id: "daimon:shared-bank",
+    thread_id: "thread-shared",
+    principal: { agentId: "agent-a", scope: "room" as const, qualifier: "org:room-a" },
+    conversation_scope: "org:room-a",
+    audience_key: "shared",
+    policy_version: "test",
+    allowed_scope_aliases: ["current"] as const,
+    transport: "in_process" as const,
+    nonce: "same-nonce",
+    expires_at: "2026-06-01T00:01:00.000Z",
+    capability: "memory" as const
+  };
+  const ledgers = [createMemoryLedger(), createMemoryLedger()];
+  const decisions = [];
+  for (const [index, ledger] of ledgers.entries()) {
+    const runtime = createPortMemoryRuntime({
+      agentId: "agent-a",
+      namespace,
+      ledger,
+      recallMode: "off",
+      authority,
+      clock: () => Date.parse("2026-06-01T00:00:00.000Z")
+    });
+    const base = {
+      request_id: `req:shared-${index}`,
+      tool: "memory.search" as const,
+      arguments: { scope: "current", query: "harbor" },
+      envelope: unsigned
+    };
+    const result = await runtime.kernel.search({
+      ...base,
+      envelope: { ...unsigned, authority: runtime.authority.issue(base) }
+    });
+    decisions.push(result.decision);
+    const receipt = await ledger.readText("memory/authority-receipts.jsonl");
+    assert.match(receipt, /mneme\.authority-receipt\.v1/);
+  }
+  assert.deepEqual(decisions, ["deny", "deny"]);
+  await assert.rejects(import("node:fs/promises").then((fs) => fs.stat(path.resolve("banks/shared-name"))));
 });

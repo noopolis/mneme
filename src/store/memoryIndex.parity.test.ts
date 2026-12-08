@@ -29,7 +29,8 @@ test("in-memory index matches SQLite LIKE ranking", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "mneme-parity-"));
   try {
     const store = new JsonlMemoryStore(root, { clock: () => Date.parse("2026-03-01T00:00:00.000Z") });
-    await store.append(observed("alpha harbor launch"));
+    await store.append(observed("alpha harbor launch", [], "agent:agent-a/scope:\u00e9"));
+    await store.append(observed("alpha harbor launch", [], "agent:agent-a/scope:f"));
     await store.append(observed("beta harbor", ["night"]));
     await store.append(observed("alpha night watch", ["night"], "agent:agent-a/scope:room"));
     const events = await store.read();

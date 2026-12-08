@@ -14,7 +14,7 @@ import {
 } from "../contract/index.js";
 import { clampTokenBudget } from "./support.js";
 import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/core.js";
-import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore } from "../store/core.js";
+import { appendToolOutcomeEvent, appendToolRequestEvent, type CausalEventStore, type LedgerBackend } from "../store/core.js";
 import { hashArgumentsForEvidence } from "../kernel/core.js";
 import {
   malformedUntrustedToolCall,
@@ -40,9 +40,14 @@ const RECALL_MODES: ReadonlySet<string> = new Set(["on", "off", "shuffled"]);
 
 const isMemoryRecallMode = (value: string): value is MemoryRecallMode => RECALL_MODES.has(value);
 
+const hostEnv = (): Record<string, string | undefined> => {
+  const host = globalThis as { process?: { env?: Record<string, string | undefined> } };
+  return host.process?.env ?? {};
+};
+
 export const resolveRecallMode = (
   configValue: string | undefined,
-  env: NodeJS.ProcessEnv = process.env
+  env: Record<string, string | undefined> = hostEnv()
 ): MemoryRecallMode => {
   const configCandidate = configValue !== undefined && configValue.trim().length > 0 ? configValue : undefined;
   const source = configCandidate ?? env[MNEME_RECALL_MODE_ENV];
@@ -192,7 +197,8 @@ export const buildShuffledRecall = (input: RecallModeInput): RecallModeResult =>
  * forget, promote) stay live in every mode — the ablation is recall-only.
  */
 export interface RecallModeEvidenceConfig extends MemoryClockOptions {
-  runtimeHomePath: string;
+  /** Same home the kernel guard uses: a path, or the injected ledger. */
+  runtimeHomePath: string | LedgerBackend;
   authority: MemoryAuthorityConfig;
   causalStore: CausalEventStore;
 }

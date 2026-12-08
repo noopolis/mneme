@@ -218,16 +218,13 @@ export class CausalEventStore {
     }
   }
 
-  private async ensureInitialized(read: () => Promise<string>): Promise<void> {
-    if (!this.state().initialized) await this.loadDurableSnapshot(read);
-  }
-
   private async nextSeq(runId: string, streamId: string, read: () => Promise<string>): Promise<number> {
-    await this.ensureInitialized(read);
+    // Another tab can append between calls. The lock is held here, so the
+    // durable length, not the cached seq, decides the next number.
+    const snapshot = await this.loadDurableSnapshot(read);
     const key = this.streamKey(runId, streamId);
-    const state = this.state();
-    if (state.finals.has(key)) throw new Error("causal stream is finalized");
-    return (state.seqByStream.get(key) ?? 0) + 1;
+    if (snapshot.finals.has(key)) throw new Error("causal stream is finalized");
+    return (snapshot.seqByStream.get(key) ?? 0) + 1;
   }
 
   async append<TPayload = Record<string, unknown>>(

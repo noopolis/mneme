@@ -115,7 +115,7 @@ export class JsonlMemoryRuntime implements MemoryRuntime {
         authority
       }),
       this.recallMode,
-      { runtimeHomePath: options.runtimeHomePath ?? options.namespace, authority, causalStore: this.causalStore, clock: this.clock }
+      { runtimeHomePath: home, authority, causalStore: this.causalStore, clock: this.clock }
     );
   }
 
