@@ -234,6 +234,11 @@ const queryHint = (
   return `Active memory principal ${canonicalPrincipalKey(actor)} has no known denials.`;
 };
 
+/**
+ * The model-facing wake packet. `packet.rawHint` is audit data (missing
+ * scopes, recall mode) and stays out of the prompt: it tells the model
+ * nothing it can act on, and a recall-mode hint would reveal the experiment.
+ */
 export const buildWakePacketText = (context: WakeMemoryContext, wakeText: string, packet: MemoryPacket): string => {
   const room = context.roomId ? `${context.networkId ?? "unknown"}/${context.roomId}` : "global";
   const lines = [
@@ -243,7 +248,6 @@ export const buildWakePacketText = (context: WakeMemoryContext, wakeText: string
     `Active room: ${room}`,
     "",
     ...packet.sections.map((section) => `- ${section.heading}\n${section.text}`),
-    packet.rawHint ? `\nHints: ${packet.rawHint}` : "",
     "",
     "Wake event:",
     wakeText
