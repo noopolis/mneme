@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { JsonlMemoryStore } from "./store.js";
 import { type MemoryIndexEmbeddingQuery, rankEventsByEmbedding } from "./embeddingSearch.js";
+import { newestFirst } from "../contract/internal.js";
 import type { MemoryEvent } from "../contract/index.js";
 import { normalizeIndexScope, searchableText, uniqueSorted } from "./indexText.js";
 import type { MemoryIndex, MemoryIndexQuery, MemoryIndexSearchResult } from "./memoryIndex.js";
@@ -67,25 +68,9 @@ export class SQLiteMemoryIndex implements MemoryIndex {
     const effective = Math.max(1, Number.isFinite(input.limit ?? Number.NaN) && (input.limit ?? 0) > 0
       ? Math.floor(input.limit as number)
       : 100);
-    return scored.sort((left, right) => {
-      const scoreDelta = right.score - left.score;
-      if (scoreDelta !== 0) {
-        return scoreDelta;
-      }
-
-      const timeDelta = Date.parse(right.event.createdAt) - Date.parse(left.event.createdAt);
-      if (timeDelta !== 0) {
-        return timeDelta;
-      }
-
-      const scopeDelta = left.event.scope.localeCompare(right.event.scope);
-      if (scopeDelta !== 0) {
-        return scopeDelta;
-      }
-
-      const idDelta = left.event.id.localeCompare(right.event.id);
-      return idDelta !== 0 ? idDelta : left.event.checksum.localeCompare(right.event.checksum);
-    }).slice(start, start + effective);
+    return scored
+      .sort((left, right) => right.score - left.score || newestFirst(left.event, right.event))
+      .slice(start, start + effective);
   }
 
   close(): void {
@@ -122,30 +107,13 @@ export class SQLiteMemoryIndex implements MemoryIndex {
 
         return {
           event,
-          eventId: event.id,
-          checksum: event.checksum,
-          createdAt: event.createdAt,
           scope,
           tags,
           entities,
           searchable,
         };
       })
-      .sort((left, right) => {
-        const createdAt = Date.parse(right.createdAt) - Date.parse(left.createdAt);
-        if (createdAt !== 0) {
-          return createdAt;
-        }
-        const scopeDelta = left.scope.localeCompare(right.scope);
-        if (scopeDelta !== 0) {
-          return scopeDelta;
-        }
-        const idDelta = left.eventId.localeCompare(right.eventId);
-        if (idDelta !== 0) {
-          return idDelta;
-        }
-        return left.checksum.localeCompare(right.checksum);
-      });
+      .sort((left, right) => newestFirst(left.event, right.event));
 
     const useFts = this.useFtsFallback();
     this.db.exec("BEGIN");

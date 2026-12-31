@@ -104,7 +104,7 @@ export const queryMemoryRows = (
     FROM memory_events e
     ${clause}
     GROUP BY e.event_id
-    ORDER BY score DESC, e.created_at DESC, e.scope ASC, e.event_id ASC, e.checksum ASC
+    ORDER BY score DESC, e.created_at DESC, json_extract(e.event_json, '$.seq') DESC, e.scope ASC, e.event_id ASC, e.checksum ASC
     LIMIT ${safeLimit}
     OFFSET ${safeOffset}
   `);

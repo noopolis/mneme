@@ -1,3 +1,4 @@
+import { newestFirst } from "../contract/internal.js";
 import { canonicalPrincipalKey } from "../identity/index.js";
 import { memoryPriority, memoryPolicy } from "../policy/core.js";
 import type {
@@ -128,29 +129,7 @@ export const rankCandidates = (input: RecallInput): Array<{ event: MemoryEvent; 
   }
 
   return candidateRows
-    .sort((left, right) => {
-      const scoreDelta = right.score - left.score;
-      if (scoreDelta !== 0) {
-        return scoreDelta;
-      }
-
-      const timeDelta = Date.parse(right.event.createdAt) - Date.parse(left.event.createdAt);
-      if (timeDelta !== 0) {
-        return timeDelta;
-      }
-
-      const scopeDelta = left.scope.localeCompare(right.scope);
-      if (scopeDelta !== 0) {
-        return scopeDelta;
-      }
-
-      const idDelta = left.event.id.localeCompare(right.event.id);
-      if (idDelta !== 0) {
-        return idDelta;
-      }
-
-      return left.event.checksum.localeCompare(right.event.checksum);
-    })
+    .sort((left, right) => right.score - left.score || newestFirst(left.event, right.event))
     .map((row) => ({
       event: row.event,
       decision: row.decision,
