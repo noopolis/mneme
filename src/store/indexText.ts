@@ -11,7 +11,6 @@ export const splitQueryTokens = (query: string): string[] =>
 
 /** Same document the SQLite `LIKE` fallback matches, already lowercased. */
 export const searchableText = (event: MemoryEvent): string => JSON.stringify({
-  id: event.id,
   type: event.type,
   scope: normalizeIndexScope(event.scope),
   principal: event.principal,
