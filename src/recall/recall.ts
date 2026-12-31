@@ -77,11 +77,19 @@ const buildRepresentation = (decision: MemoryDecision, event: MemoryEvent): stri
   return "Memory was blocked by policy.";
 };
 
+/** The newest candidate gets all the points. Each 1e9 ms (about 12 days) of age costs one, down to zero. */
+const FRESHNESS_POINTS = 30;
+const MS_PER_FRESHNESS_POINT = 1e9;
+
+const freshnessScore = (createdAt: number, newestAt: number): number =>
+  Math.max(0, FRESHNESS_POINTS - (newestAt - createdAt) / MS_PER_FRESHNESS_POINT);
+
 const scoreEvent = (
   actor: MemoryPrincipalRef,
   candidateScope: string,
   event: MemoryEvent,
   queryText: string,
+  newestAt: number,
   input?: Pick<RecallInput, "embeddingScores">
 ): number => {
   const text = textFromEvent(event).toLowerCase();
@@ -92,51 +100,41 @@ const scoreEvent = (
     .reduce((total, token) => total + (text.includes(token) ? 2 : 0), 0);
 
   const scopeScore = memoryPriority(actor, candidateScope ? { ...event.principal, scope: event.principal.scope } : event.principal);
-  const freshness = Date.parse(event.createdAt) / 1000_000;
   const embeddingScore = input ? getEmbeddingScore(input.embeddingScores, event.id) : 0;
-  return overlap + scopeScore + (freshness % 30_000) / 1000 + embeddingScore * 100;
+  return overlap + scopeScore + freshnessScore(Date.parse(event.createdAt), newestAt) + embeddingScore * 100;
 };
 
 export const rankCandidates = (input: RecallInput): Array<{ event: MemoryEvent; decision: MemoryDecision; score: number; representation: string; scope: string } > => {
   const allowedScopeSet = new Set(input.scopeIds);
   const query = input.query.toLowerCase();
 
-  const candidateRows: Array<{ event: MemoryEvent; decision: MemoryDecision; score: number; representation: string; scope: string }> = [];
+  const eligible: Array<{ event: MemoryEvent; decision: MemoryDecision }> = [];
+  let newestAt = Number.NEGATIVE_INFINITY;
 
   for (const event of input.events) {
-    const policy = memoryPolicy({
+    const { decision } = memoryPolicy({
       request: input.actor,
       activeScope: input.actor,
       candidate: event
     });
 
-    if (!allowedScopeSet.has(event.scope)) {
+    if (!allowedScopeSet.has(event.scope) || decision === "deny") {
       continue;
     }
 
-    if (policy.decision === "deny") {
-      continue;
-    }
-
-    const representation = buildRepresentation(policy.decision, event);
-    candidateRows.push({
-      event,
-      decision: policy.decision,
-      scope: event.scope,
-      score: scoreEvent(input.actor, event.scope, event, query, input),
-      representation
-    });
+    eligible.push({ event, decision });
+    newestAt = Math.max(newestAt, Date.parse(event.createdAt));
   }
 
-  return candidateRows
-    .sort((left, right) => right.score - left.score || newestFirst(left.event, right.event))
-    .map((row) => ({
-      event: row.event,
-      decision: row.decision,
-      score: row.score,
-      representation: row.representation,
-      scope: row.scope
-    }));
+  return eligible
+    .map(({ event, decision }) => ({
+      event,
+      decision,
+      score: scoreEvent(input.actor, event.scope, event, query, newestAt, input),
+      representation: buildRepresentation(decision, event),
+      scope: event.scope
+    }))
+    .sort((left, right) => right.score - left.score || newestFirst(left.event, right.event));
 };
 
 export const runRecall = (input: RecallInput): RecallSelection => {
