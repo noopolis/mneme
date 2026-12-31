@@ -29,7 +29,7 @@ import {
   collectTombstones,
   hasInvalidV1Envelope,
   decide,
-  eventText,
+  matchText,
   isLocateArguments,
   isRecallableMemoryEvent,
   isSearchArguments,
@@ -291,7 +291,8 @@ export class JsonlMemoryKernel implements MemoryKernel {
           continue;
         }
 
-        const score = tokens.filter((token) => eventText(event).toLowerCase().includes(token)).length;
+        const text = matchText(event);
+        const score = tokens.filter((token) => text.includes(token)).length;
         const key = locateCandidateId(event);
         const next = byHandle.get(key);
         const handle: CandidateHandle = {

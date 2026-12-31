@@ -1,4 +1,4 @@
-import { memoryScopeId } from "../identity/index.js";
+import { memoryScopeId, withoutLedgerIds } from "../identity/index.js";
 import {
   wallClock,
   type MemoryClock,
@@ -47,7 +47,7 @@ export const normalizeScopeIds = (ids: string[]): string[] => {
 };
 
 const extractTokens = (text: string): string[] => {
-  const payload = `${text}`.toLowerCase();
+  const payload = withoutLedgerIds(`${text}`).toLowerCase();
   return [...new Set(payload
     .split(/[^a-z0-9]+/u)
     .map((value) => value.trim())

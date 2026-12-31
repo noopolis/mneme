@@ -1,5 +1,5 @@
 import { newestFirst } from "../contract/internal.js";
-import { canonicalPrincipalKey } from "../identity/index.js";
+import { canonicalPrincipalKey, withoutLedgerIds } from "../identity/index.js";
 import { memoryPriority, memoryPolicy } from "../policy/core.js";
 import type {
   MemoryEvent,
@@ -92,7 +92,7 @@ const scoreEvent = (
   newestAt: number,
   input?: Pick<RecallInput, "embeddingScores">
 ): number => {
-  const text = textFromEvent(event).toLowerCase();
+  const text = withoutLedgerIds(textFromEvent(event)).toLowerCase();
   const overlap = queryText
     .split(" ")
     .map((value) => value.trim().toLowerCase())
