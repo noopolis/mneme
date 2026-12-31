@@ -30,6 +30,12 @@ export const memoryRuntimeId = (namespace: string): string => `runtime:${sha256H
 
 export const makeEventId = (): string => `evt_${randomUuid()}`;
 
+/** Event ids and the causal id after "Wake request", also when a text was cut in the middle of one. */
+const LEDGER_IDS = /\bevt_[0-9a-f-]+(?![a-z0-9_])|(?<=\bwake request )[a-z]+:\S+/giu;
+
+/** Text for word matching. A random id must never match a word; the record itself keeps its ids. */
+export const withoutLedgerIds = (text: string): string => text.replace(LEDGER_IDS, "");
+
 export const makeChecksum = (event: MemoryEventInput | MemoryEvent): string => {
   const content = JSON.stringify(event);
   return sha256Hex(content);

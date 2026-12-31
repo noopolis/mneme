@@ -21,7 +21,7 @@ import {
   type MemoryVisibility,
   type MemorySensitivity
 } from "../contract/index.js";
-import { canonicalScopeKey, memoryScopeId, sanitizePrincipalQualifier } from "../identity/index.js";
+import { canonicalScopeKey, memoryScopeId, sanitizePrincipalQualifier, withoutLedgerIds } from "../identity/index.js";
 import type { CausalEventStore, PortJsonlMemoryStore as JsonlMemoryStore } from "../store/core.js";
 
 export interface CandidateHandle {
@@ -162,6 +162,9 @@ export const eventText = (event: MemoryEvent): string => {
   if (event.content.kind === "artifact") return event.content.description;
   return `${event.content.from} ${event.content.relation} ${event.content.to}`;
 };
+
+/** The part of a memory that the words of a query are compared with. */
+export const matchText = (event: MemoryEvent): string => withoutLedgerIds(eventText(event)).toLowerCase();
 
 export const resultKind = (kind: MemoryEventType | MemoryEvent["content"]["kind"]): MemoryToolResultContent["kind"] => {
   if (kind === "text") return "memory";
@@ -305,7 +308,7 @@ export const isRecallableMemoryEvent = (event: MemoryEvent): boolean =>
   event.type !== "memory.forgotten";
 
 export const matchesQuery = (event: MemoryEvent, query: string): boolean => {
-  const normalized = eventText(event).toLowerCase();
+  const normalized = matchText(event);
   const tokens = query.toLowerCase()
     .split(/\W+/u)
     .map((value) => value.trim())
