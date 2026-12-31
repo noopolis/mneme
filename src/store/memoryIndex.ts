@@ -1,3 +1,4 @@
+import { newestFirst } from "../contract/internal.js";
 import type { MemoryEvent, MemoryEventType, MemoryPrincipalRef } from "../contract/index.js";
 import { rankEventsByEmbedding, type MemoryIndexEmbeddingQuery } from "./embeddingSearch.js";
 import { normalizeIndexScope, searchableText, splitQueryTokens, uniqueSorted } from "./indexText.js";
@@ -42,7 +43,7 @@ const hasEvery = (wanted: string[], have: readonly string[]): boolean => {
 
 /**
  * In-memory query engine with the same ranking as SQLite `LIKE` (FTS off):
- * every token must occur, score is how many do, then newest, then scope, id, checksum.
+ * every token must occur, score is how many do, then `newestFirst`.
  */
 export class InMemoryMemoryIndex implements MemoryIndex {
   private events: MemoryEvent[] = [];
@@ -72,16 +73,7 @@ export class InMemoryMemoryIndex implements MemoryIndex {
       hits.push({ event, score: tokens.length === 0 ? 0 : tokens.length });
     }
 
-    hits.sort((left, right) => {
-      const scoreDelta = right.score - left.score;
-      if (scoreDelta !== 0) return scoreDelta;
-      const created = right.event.createdAt < left.event.createdAt ? -1 : right.event.createdAt > left.event.createdAt ? 1 : 0;
-      if (created !== 0) return created;
-      const scopeDelta = (left.event.scope < right.event.scope ? -1 : left.event.scope > right.event.scope ? 1 : 0);
-      if (scopeDelta !== 0) return scopeDelta;
-      const idDelta = (left.event.id < right.event.id ? -1 : left.event.id > right.event.id ? 1 : 0);
-      return idDelta !== 0 ? idDelta : (left.event.checksum < right.event.checksum ? -1 : left.event.checksum > right.event.checksum ? 1 : 0);
-    });
+    hits.sort((left, right) => right.score - left.score || newestFirst(left.event, right.event));
 
     const window = page(input);
     return hits.slice(window.offset, window.offset + window.limit);
@@ -104,16 +96,9 @@ export class InMemoryMemoryIndex implements MemoryIndex {
     const scored = await rankEventsByEmbedding(lexical.map((entry) => entry.event), input.queryVector, input.embeddingProvider);
     const start = Number.isFinite(input.offset ?? Number.NaN) && (input.offset ?? 0) > 0 ? Math.floor(input.offset as number) : 0;
     const effective = Math.max(1, Number.isFinite(input.limit ?? Number.NaN) && (input.limit ?? 0) > 0 ? Math.floor(input.limit as number) : 100);
-    return scored.sort((left, right) => {
-      const scoreDelta = right.score - left.score;
-      if (scoreDelta !== 0) return scoreDelta;
-      const timeDelta = Date.parse(right.event.createdAt) - Date.parse(left.event.createdAt);
-      if (timeDelta !== 0) return timeDelta;
-      const scopeDelta = (left.event.scope < right.event.scope ? -1 : left.event.scope > right.event.scope ? 1 : 0);
-      if (scopeDelta !== 0) return scopeDelta;
-      const idDelta = (left.event.id < right.event.id ? -1 : left.event.id > right.event.id ? 1 : 0);
-      return idDelta !== 0 ? idDelta : (left.event.checksum < right.event.checksum ? -1 : left.event.checksum > right.event.checksum ? 1 : 0);
-    }).slice(start, start + effective);
+    return scored
+      .sort((left, right) => right.score - left.score || newestFirst(left.event, right.event))
+      .slice(start, start + effective);
   }
 }
 

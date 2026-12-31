@@ -1,3 +1,4 @@
+import { newestFirst } from "../contract/internal.js";
 import { memoryPolicy } from "../policy/core.js";
 import { runRecall } from "../recall/index.js";
 import type { MemoryDecision, MemoryEvent, MemoryPrincipalRef } from "../contract/index.js";
@@ -120,7 +121,7 @@ export const prepareSearchCandidates = async (input: SearchInput): Promise<Searc
           }
         }
 
-        return Date.parse(right.event.createdAt) - Date.parse(left.event.createdAt);
+        return newestFirst(left.event, right.event);
       })
     : runRecall({
       actor: input.requester,

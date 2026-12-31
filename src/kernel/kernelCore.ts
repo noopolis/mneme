@@ -19,6 +19,7 @@ import {
   type MemoryToolName,
   type MemoryToolResult
 } from "../contract/index.js";
+import { newestFirst } from "../contract/internal.js";
 import { memoryPolicy } from "../policy/core.js";
 import { MemoryAuthorityGuard, snapshotMemoryToolCall, type MemoryAuthorityConfig } from "../policy/core.js";
 import {
@@ -311,7 +312,7 @@ export class JsonlMemoryKernel implements MemoryKernel {
       }
 
       const selected = [...byHandle.values()]
-        .sort((left, right) => right.score - left.score || Date.parse(right.event.createdAt) - Date.parse(left.event.createdAt))
+        .sort((left, right) => right.score - left.score || newestFirst(left.event, right.event))
         .slice(0, limit);
 
       if (selected.length === 0) {
